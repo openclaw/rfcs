@@ -5,8 +5,8 @@ authors:
   - vincentkoc
 created: 2026-06-17
 last_updated: 2026-12-02
-status: draft
-issue:
+status: accepted
+issue: https://github.com/openclaw/openclaw/issues/204354
 rfc_pr: https://github.com/openclaw/rfcs/pull/18
 ---
 
