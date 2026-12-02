@@ -202,17 +202,33 @@ v2 registry identifies its contract with `schemaVersion: 2`. Migration must
 report any changed winner or new ambiguity before activation. A host
 chooses one registry version explicitly, without combining their bindings.
 
-Applicability constrains, but never ranks, a profile. Dimensions combine with
-AND. Alternatives within a dimension combine with OR. All ancestor constraints
-must also hold. Children cannot widen parent applicability. Missing required
-facts produce an unresolved applicability error, not a wildcard match.
+Applicability constrains, but never ranks, a profile. Before tier selection,
+evaluate each matching binding and its complete candidate ancestry. Known-false
+or unknown predicates exclude that automatic candidate, with a diagnostic reason.
+Choose the highest remaining tier, then reject equal-tier ambiguity. If no
+candidate qualifies, evaluate the baseline under the same applicability rules.
+An explicit profile with false or unknown applicability produces an error.
+
+Dimensions combine with AND. Alternatives within a dimension combine with OR.
+All ancestor constraints must hold. Children cannot widen parent applicability.
+Trusted host-declared `classes` can express an existing predicate that literal
+model selectors cannot reproduce. The profile cannot define or execute that predicate.
+After selection, unmet requirements fail the operation. They never restart
+selection or cause fallback to a weaker profile.
 
 Use exact IDs and literal prefixes, not arbitrary regex. For example, exact
 `gpt-5` plus prefixes `gpt-5-` and `gpt-5.` excludes `gpt-50`. The frozen
 implementation baseline has GPT-5-only prompt matching. The historical guide
 also discussed GPT-6, which must not expand the migration predicate. Verify
-every binding against the selected implementation revision. Aliases normalize through existing catalogue rules.
-Do not strip dates, case, nested paths, or quantization tags speculatively.
+every binding against the selected implementation revision. `appliesTo.modelIds` tests the provider-owned resolved wire model ID after the
+provider's existing normalization. The profile resolver must preserve remaining
+case, nested paths, dates, and quantization tags. It cannot strip prefixes,
+lowercase identifiers, or introduce aliases. Exact canonical-model bindings use
+separate canonical identity facts. A gateway wire ID such as
+`openai/gpt-5.6-sol` differs from `gpt-5.6-sol` unless the provider already
+normalizes it. The current GPT helper also accepts scoped and case-varied
+names through its own predicate. Extraction fixtures must preserve that
+behavior rather than assuming literal-prefix rules reproduce its regex.
 
 Retain total-parameter size classes: tiny at most 1 billion, small above 1
 through 20 billion, medium above 20 through 50 billion, large above 50 billion.
@@ -269,7 +285,8 @@ base data as ordinary authored configuration would change that behavior.
 | Tool Search omitted | Enabled with applicable defaults |
 | Tool Search `{}` | Disabled |
 | Code Mode omitted | Auto |
-| Code Mode options without enablement | Can resolve disabled |
+| Global Code Mode options without enablement | Can resolve disabled |
+| Agent Code Mode options without enablement | Inherit activation, preserving model-specific precedence |
 
 These are host configuration semantics, distinct from an empty profile settings
 object. Ordinary profile defaults remain below explicit global/model/agent
@@ -304,7 +321,11 @@ schema. The core does not type, default, or merge those fields. Active adapters
 validate their own sections. Unknown optional namespaces can remain opaque.
 A top-level `requiredOwners` array declares each required adapter as a
 `{namespace, schemaVersion}` pair. Entries must be unique and use a positive
-integer version. The host must register and validate that owner's section at
+integer version. Unlike ordinary lists, these obligations accumulate across
+the complete ancestry by namespace. Repeating the same version is idempotent.
+Different versions for one namespace are a resolution error. A child cannot
+remove or weaken an inherited owner requirement in v2.
+The host must register and validate that owner's section at
 the specified version before execution. Missing adapters, absent sections,
 unsupported versions, and invalid required sections produce unsupported results.
 An ignored optional namespace contributes neither settings nor capabilities.
@@ -320,8 +341,11 @@ Do not add competing fields, generic payload bags, or arbitrary command flags.
 | `sectionReplacements` | Complete replacement of each named section | `sectionOverrides` |
 | `runtimeInstructions` | Existing run/session-dependent guidance | `dynamicSuffix` |
 
-Preserve text bytes, whitespace, order, section identity, cache placement, and
-matching predicates. GPT XML-like markers remain literal text inside one
+Keep loaded source lossless, including whitespace and Unicode. Separately,
+preserve the current renderer's normalization, ordering, section identity,
+cache placement, and matching predicates. Source equality and rendered-byte
+parity are different checks. Extraction must not bypass an existing renderer
+or start applying a different normalization rule. GPT XML-like markers remain literal text inside one
 contribution. There is no XML merger or new component language.
 
 Friendly interaction style remains separate. Disabling it cannot remove stable
@@ -329,7 +353,10 @@ GPT behavior, tool protocol, or native instructions. Static contributions use
 one inline text or bounded pack-local file source. Dynamic contributions retain
 their existing provider hooks. A runtime instruction override is valid only
 for an existing owner-supported slot. It cannot execute code, interpolate state,
-or remove unrelated protocol guidance.
+or remove unrelated protocol guidance. The current `tool_call_style` section
+can contain approval instructions. Defer its replacement until a separately
+reviewed owner change protects that protocol guidance. Adapters must reject
+unqualified replacements for sections containing authority or protocol text.
 
 Native instruction files, saved-thread instructions, start/resume, and per-turn
 overrides keep their current owners. Their carriers differ from embedded prompts.
@@ -545,6 +572,7 @@ These decisions block their implementation, not preparation of this draft:
 4. Approve loader bounds and reload/session behavior with conformance fixtures.
 5. Refresh source examples against the implementation baseline and separate
    source corrections from extraction.
-6. Complete the required maintainer discussion and acceptance. Then create the
-   implementation issue, set frontmatter to `accepted`, and merge through the
+6. Complete the required maintainer discussion and acceptance. Then reference
+   the existing implementation umbrella [issue](https://github.com/openclaw/openclaw/issues/204354),
+   set frontmatter to `accepted`, and merge through the
    RFC lifecycle. Do not merge this document while it remains draft.

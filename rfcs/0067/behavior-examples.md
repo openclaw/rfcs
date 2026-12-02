@@ -6,11 +6,16 @@ must reject them. They do not prove implemented OpenClaw support or deployment.
 Owner sections remain opaque to the portable core. Their active consumers
 must validate the appropriate closed schema and supported owner version.
 
-These worked examples adapt the 2 December research inputs. OpenClaw source
-links pin `bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9`. Native Codex links pin
+The root and generic GPT migration examples use the inspected current
+OpenClaw `821e5c206fb7775ce25ff4e34dc3c7e8a435958e` source. Other examples
+remain explicitly selected research proposals, not automatic migrations. Their
+OpenClaw source links pin `bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9`. Native Codex links pin
 `414782450952a196bbb64b1605a458c2531c47b6`. They require refresh against the
 selected implementation revisions. Recorded preparation evidence was not
 re-executed for this RFC. These examples make no live model-call claim.
+
+Capability-constrained examples are opt-in. No automatic bindings install
+these requirements or change existing omission/fallback behavior.
 
 An example can reproduce an explicit caller preference without proving that
 preference is a current built-in default. Thinking levels owned by the model
@@ -25,8 +30,8 @@ both versions reject YAML anchors. Namespace names do not imply vendor endorseme
 
 ## Scoped embedded root
 
-The authored `base.yml` packages as `profile.yaml`. These are the research
-Code Mode and Tool Search defaults. No voice, reasoning, or compactor is added.
+The authored `base.yml` packages as `profile.yaml`. These Code Mode and Tool Search defaults also match the current inspected
+`821e5c` producer. No voice, reasoning, or compactor is added.
 Base origin survives inheritance. Model fallback can still change Tool Search
 8/20 to 5/10 before explicit user configuration wins. Host execution and tool
 search options belong to `openclaw.ai`, not portable common settings.
@@ -39,13 +44,14 @@ metadata:
   name: "base"
   sources:
     -
-      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/code-mode-runtime.ts#L96"
-      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+      uri: "https://github.com/openclaw/openclaw/blob/821e5c206fb7775ce25ff4e34dc3c7e8a435958e/src/agents/code-mode-runtime.ts"
+      revision: "821e5c206fb7775ce25ff4e34dc3c7e8a435958e"
     -
-      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/tool-search-config.ts#L5"
-      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+      uri: "https://github.com/openclaw/openclaw/blob/821e5c206fb7775ce25ff4e34dc3c7e8a435958e/src/agents/tool-search-config.ts"
+      revision: "821e5c206fb7775ce25ff4e34dc3c7e8a435958e"
 requiredOwners:
-  - namespace: "openclaw.ai"
+  -
+    namespace: "openclaw.ai"
     schemaVersion: 1
 spec:
   openclaw.ai:
@@ -77,52 +83,37 @@ appliesTo:
     - "chat"
 ```
 
-## GPT-5.6 Sol · Responses
+## Current generic GPT-5 behavior
 
-The complete GPT guidance remains one source. Friendly style remains a
-separate section. Code Mode and Tool Search inherit from the scoped root.
-The medium reasoning value is omitted here because the catalogue owns that
-baseline default. Other listed preferences are worked research choices and
-must be matched to their actual producers before migration. This case covers
-direct OpenAI, not every route carrying a GPT model. Native compaction requires
-route-specific support proof.
-
-Recorded research scope: Production preparation helpers executed. Full policy output and empty-input payload transformation fixture. No inference or Gateway run.
+This migration example uses the current `821e5c` source, including the complete
+stable and friendly strings. Its host-owned class uses the existing normalized
+GPT-5 helper predicate `(?:^|[/:])gpt-5(?:[.-]|$)` with the existing case handling.
+It preserves the any-provider fallback and scoped/prefixed IDs. The profile
+resolver does not reimplement that predicate with simplified prefixes.
+The class is read-only trusted context, not a profile-defined matching function.
 
 ```yaml
 apiVersion: "agentprofiles.io/v2"
 kind: "AgentProfile"
 metadata:
   namespace: "openclaw"
-  name: "gpt-5-6-sol"
+  name: "gpt-5-behavior"
   sources:
     -
-      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/openclaw.plugin.json#L219"
-      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
-    -
-      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/gpt5-prompt-overlay.ts#L20"
-      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
-    -
-      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/embedded-agent-runner/extra-params.ts#L227"
-      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
-    -
-      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/openai-responses-payload-policy.ts#L164"
-      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
-    -
-      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/model-thinking-default-core.ts#L75"
-      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
-requiredOwners:
-  - namespace: "openai.com"
-    schemaVersion: 1
+      uri: "https://github.com/openclaw/openclaw/blob/821e5c206fb7775ce25ff4e34dc3c7e8a435958e/src/agents/gpt5-prompt-overlay.ts"
+      revision: "821e5c206fb7775ce25ff4e34dc3c7e8a435958e"
+extends: "openclaw/base"
+appliesTo:
+  runtimes:
+    - "embedded"
+  tasks:
+    - "chat"
+  classes:
+    - "openclaw.gpt5-prompt-compat"
 spec:
   common:
     behavior:
       chat:
-        defaults:
-          generation:
-            verbosity: "low"
-          tools:
-            parallelCalls: true
         prompt:
           instructions:
             text: |-
@@ -164,25 +155,51 @@ spec:
                 Reasonable unblock assumptions: act, then state briefly.
                 Do not offload needless work. Material tradeoff: best 2-3 options + recommendation.
                 Live chat: short, natural, human. No memo voice, long preamble, wall, repetition. Sparse natural emoji ok.
-        compaction:
-          mode: "native"
-          trigger:
-            metric: "input-tokens"
-            contextFraction: 0.7
+```
+
+## GPT-5.6 Sol · Responses
+
+This narrower leaf is an explicit opt-in example for a public API-key route,
+not an automatic default-preserving binding. It inherits generic GPT guidance,
+friendly style, and the scoped root. It does not replace generic fallback.
+The example omits the medium reasoning value because the catalogue owns that
+baseline default. Low verbosity and parallel calls match the current direct OpenAI GPT-5
+helper. The endpoint/auth restrictions are explicit example context labels.
+They do not prove equivalent behavior on another route or account type.
+
+Evidence: current source text and direct-GPT default producer inspected at
+`821e5c`. No inference or Gateway run was executed for this revision.
+
+```yaml
+apiVersion: "agentprofiles.io/v2"
+kind: "AgentProfile"
+metadata:
+  namespace: "openclaw"
+  name: "gpt-5-6-sol"
+  sources:
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/821e5c206fb7775ce25ff4e34dc3c7e8a435958e/src/agents/embedded-agent-runner/extra-params.ts"
+      revision: "821e5c206fb7775ce25ff4e34dc3c7e8a435958e"
+spec:
+  common:
+    behavior:
+      chat:
+        defaults:
+          generation:
+            verbosity: "low"
+          tools:
+            parallelCalls: true
         requirements:
           capabilities:
-            - "reasoning.effort"
             - "generation.verbosity"
             - "tools.parallel"
-            - "prompt.contribution"
-            - "compaction.native"
           route:
             protocols:
               - "openai-responses"
-  openai.com:
-    schemaVersion: 1
-    chat:
-      store: true
+            endpointClasses:
+              - "openai-public"
+            credentialKinds:
+              - "api-key"
 appliesTo:
   providers:
     - "openai"
@@ -193,7 +210,7 @@ appliesTo:
     - "embedded"
   tasks:
     - "chat"
-extends: "openclaw/base"
+extends: "openclaw/gpt-5-behavior"
 ```
 
 ### Child that suppresses only friendly style
@@ -250,7 +267,8 @@ metadata:
       uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/anthropic-messages.ts#L552"
       revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
 requiredOwners:
-  - namespace: "anthropic.com"
+  -
+    namespace: "anthropic.com"
     schemaVersion: 1
 spec:
   common:
@@ -298,8 +316,8 @@ extends: "openclaw/base"
 
 ## GPT-5.4 · Codex native
 
-Native Codex does not inherit embedded root settings. Its catalogue-owned
-medium reasoning default is omitted from this profile. The 244,800 threshold
+Native Codex does not inherit embedded root settings. This reference example
+omits catalogue-owned medium reasoning and native low-verbosity defaults. The 244,800 threshold
 is a historical total-token calculation, not input tokens. Remote compaction
 does not use the inline fallback prompt. Saved instructions, native files,
 start/resume, per-turn overrides, and real compaction require native proof.
@@ -329,15 +347,13 @@ metadata:
       uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/codex/src/app-server/compact-helpers.ts#L167"
       revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
 requiredOwners:
-  - namespace: "codex.openai.com"
+  -
+    namespace: "codex.openai.com"
     schemaVersion: 1
 spec:
   common:
     behavior:
       chat:
-        defaults:
-          generation:
-            verbosity: "low"
         compaction:
           mode: "native"
           trigger:
@@ -349,8 +365,6 @@ spec:
           route:
             protocols:
               - "openai-responses"
-  openai.com:
-    schemaVersion: 1
   codex.openai.com:
     schemaVersion: 1
     chat:
@@ -559,3 +573,35 @@ Before the owner contracts ship, cover:
 Portable schemas validate common fields, not owner internals. Each owning
 adapter needs its own schema and production-path parity proof. These examples
 are review inputs, not a declaration that the historical outputs remain current.
+
+## Worked selection and inheritance
+
+The host owns these bindings. The IDs below are synthetic examples, not
+production profile IDs or catalogue facts.
+
+| Candidate | Binding | Applicability | Result for the selected embedded chat route |
+| --- | --- | --- | --- |
+| `example/artifact` | Matching exact artifact | Candidate and ancestors match | Wins tier 1 |
+| `example/model` | Matching canonical model | Matches | Eligible tier 2, contributes nothing when artifact wins |
+| `example/other-runtime` | Same canonical model | Requires another runtime | Excluded before tier 2 ambiguity checks |
+| `example/family` | Provider-scoped family | Matches | Eligible tier 3, contributes nothing when a higher tier wins |
+| `example/base` | Baseline | Matches | Used only when no higher tier qualifies |
+
+If the artifact is unknown, its binding does not match and diagnostics retain
+that reason. If two model bindings both qualify, tier 2 is ambiguous and fails.
+A longer literal prefix cannot break that tie. An explicit choice with unknown
+or false applicability fails. If the winning artifact profile requires an
+unavailable capability, execution fails. Selection does not fall back to model.
+
+Now let `example/model` extend `example/base`. The base provides Tool Search
+8/20 with base origin and requires `example.com` version 1. The child changes
+one prompt section and requires `provider.example` version 2. The result retains
+base-origin Tool Search defaults, replaces only the complete named section,
+and requires both owners. A model fallback can still select 5/10 before explicit
+user configuration. A child request for `example.com` version 2 instead fails
+with a version conflict. Omitting an owner in the child never removes it.
+
+For ordinary lists, the child list replaces the parent list. `requiredOwners`
+is an explicit exception that accumulates obligations. For a compaction strategy,
+the child replaces the entire strategy, so a native strategy never inherits a
+summary prompt or trigger accidentally.
