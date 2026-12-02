@@ -1,1003 +1,540 @@
 ---
-title: Agent Profiles
+title: Agent Profiles for Model and Provider Behavior
 authors:
   - osolmaz
   - vincentkoc
 created: 2026-06-17
-last_updated: 2026-11-25
+last_updated: 2026-12-02
 status: draft
 issue:
 rfc_pr: https://github.com/openclaw/rfcs/pull/18
 ---
 
-# Proposal: Agent Profiles
+# Proposal: Agent Profiles for Model and Provider Behavior
 
 ## Summary
 
-Replace OpenClaw's binary `experimental.localModelLean` behavior with a
-schema-validated Agent Profile system. An Agent Profile is a bounded,
-declarative artifact that tells an agent harness which shared behavior and
-harness-specific behavior to use for a resolved model: tool exposure, Tool
-Search defaults, system prompt sources, and supported thinking levels. It is
-separate from model identity, provider drivers, and managed-local serving
-presets. Phase one preserves four requested model-size classes as metadata,
-ships `openclaw/base` plus size-derived child profiles, migrates existing Lean,
-GPT-5 system-prompt, and portable thinking-default behavior onto profiles, and
-leaves KV cache and engine tuning outside profiles.
+Extract model and provider execution behavior into validated Agent Profiles,
+while preserving the selected model, route, account, runtime, and observable
+behavior. A host selects one profile and resolves its explicit parent chain.
+Profiles supply scoped defaults, complete prompt contributions, and typed task
+behavior. Existing catalogues retain factual authority. Existing adapters retain
+protocol translation, authorization, and lifecycle enforcement. This revision
+expands the original Lean proposal to chat, decisions, synthesis, transcription,
+and realtime operation. It does not publish a schema version or implement a runtime.
 
 ## Motivation
 
-`experimental.localModelLean` is a useful proof of a product need but the
-wrong long-term abstraction:
+The June proposal addressed `experimental.localModelLean`, model-specific
+prompts, and thinking defaults. Its distinction between identity, behavior,
+drivers, and serving presets remains useful. The November revision clarified
+pack materialization and preserved explicit Lean opt-outs.
 
-- It makes locality stand in for agent-harness capability.
-- It is binary where current behavior already needs model-family rules.
-- GPT-5 system-prompt overlays and portable model thinking defaults live in
-  separate model-specific paths rather than one inspectable behavior system.
-- It cannot cleanly distinguish portable harness behavior from local server
-  configuration.
-- It encourages a future where a change intended to help local models can
-  accidentally alter hosted-provider payloads or cache behavior.
+Prompt text, tool presentation, generation defaults, compaction preferences,
+and audio defaults now span multiple owners. Operators cannot inspect one
+resolved explanation of their behavior. A boolean for local models cannot
+represent these differences.
 
-OpenClaw needs a small, deterministic decision path:
-
-1. Resolve canonical model identity and trusted metadata.
-2. Select the Agent Profile using explicit overrides and registry bindings.
-3. Apply portable harness behavior, constrained by driver capabilities.
-4. Keep provider protocol behavior in the driver.
-5. Apply engine/KV settings only through a separate Serving Preset for an
-   OpenClaw-managed local service.
-
-This gives local and open-weight models a first-class path without making
-"local" a proxy for size, capability, or deployment control. It also gives
-hosted providers a consistent way to opt into portable model-family behavior.
+Extraction must preserve those differences. The same model name can identify
+routes with different limits, native controls, and account availability.
+A compact prompt is not a context compactor. Native runtimes retain their own
+instruction and session lifecycles. Corrections to existing behavior remain
+separate, explicitly reviewed changes.
 
 ## Goals
 
-- Replace `experimental.localModelLean` with named, testable Agent Profiles.
-- Preserve current Lean behavior exactly during migration.
-- Centralize existing GPT-5 system-prompt and portable model thinking-default
-  behavior under the profile resolution system.
-- Keep four model size classes available as model metadata and diagnostics.
-- Ship `openclaw/base` plus size-derived OpenClaw child profiles, with Lean
-  behavior preserved in `openclaw/small`.
-- Make model identity, harness behavior, driver behavior, and local serving
-  configuration separate ownership layers.
-- Provide deterministic selection, clear precedence, and explainable
-  diagnostics.
-- Preserve hosted provider payload and cache behavior unless a driver-owned
-  change explicitly changes it.
-- Establish a registry format that can later support reviewed model-family and
-  artifact bindings.
+- Define deterministic resolution for already selected execution context.
+- Preserve catalogue facts, explicit settings, prompt bytes, and native behavior.
+- Represent each task without treating every operation as chat.
+- Preserve complete instructions, their matching predicates, and cache placement.
+- Retain field origin through inheritance, overrides, and adapter adjustment.
+- Define bounded loading, validation, immutable snapshots, and actionable errors.
+- Require parity and real-path proof before removing each old producer.
+- Keep normative schemas in the Agent Profiles repository.
+- Resolve compatibility before changing schema or protocol versions.
 
 ## Non-Goals
 
-- This RFC does not define arbitrary runtime prompt-file discovery outside
-  profile packs.
-- This RFC does not add arbitrary tool lists or generic `extra` settings to
-  model configuration.
-- This RFC does not claim parameter count alone can optimize a model.
-- This RFC does not add vLLM, SGLang, llama.cpp, Ollama, or GGUF tuning to
-  phase one.
-- This RFC does not change hosted provider KV cache, prompt cache, headers, or
-  request payloads.
-- This RFC does not require every provider to supply parameter counts, artifact
-  digests, or family metadata.
-- This RFC does not make profiles dynamically fetched or evaluated at request
-  time.
-- This RFC does not expose profiles as a replacement for provider/model
-  selection.
+- Agent identities, personas, business objectives, or workspace configuration.
+- Credentials, account selection, permissions, approvals, or tool authorization.
+- A replacement catalogue, provider registry, or account discovery mechanism.
+- Arbitrary payloads, command arguments, executable hooks, or prompt languages.
+- Local engine tuning or a Serving Preset implementation.
+- New distribution infrastructure or request-time downloads.
+- Silent corrections to defaults, route support, or fallback behavior.
+- Claims that research examples prove live inference or shipped support.
 
 ## Proposal
 
-### Terminology and ownership
+### 1. Current contract and compatibility decision
 
-The public name is **Agent Profile**. An Agent Profile does not define an
-agent. It describes shared and harness-specific behavior that a harness applies
-after it has resolved the model identity and selected a matching profile.
+The normative owner is [agentprofiles/agentprofiles](https://github.com/agentprofiles/agentprofiles).
+The inspected baseline is
+[`7e60151883d145c55281c270a4465a84ab100cf4`](https://github.com/agentprofiles/agentprofiles/tree/7e60151883d145c55281c270a4465a84ab100cf4).
+Its package declares `0.1.0`. Its resource and registry schemas use v1.
+Package metadata alone does not prove an npm release or deployed site revision.
 
-`Model Driver` is not another name for Agent Profile:
+The reference library parses and validates resources and registries. It does
+not load packs, read prompt files, resolve inheritance, or select profiles at
+runtime. Those remain host responsibilities in the current specification.
 
-| Layer | Owns | Does not own |
+The current [specification](https://github.com/agentprofiles/agentprofiles/blob/7e60151883d145c55281c270a4465a84ab100cf4/docs/specification.md)
+requires `spec.common`. It permits only `systemPrompt` and `thinkingLevel`
+inside that object. Domain sections are opaque JSON objects. Their owners
+validate and resolve the contents. The core preserves ancestry without merging
+owner fields. The parser rejects YAML anchors and multiple documents.
+
+The expanded logical contract below remains a proposal. The research draft's v2 label
+is not an accepted version or a published standard.
+
+| Change | Current v1 behavior | Required decision |
 | --- | --- | --- |
-| Model identity | provider model id, canonical model id, family, artifact digest, model size class | prompt behavior, server flags |
-| Agent Profile | shared and harness-specific behavior: tools, Tool Search, system prompt source, thinking level | model identity, HTTP payloads, auth, KV cache, server flags |
-| Model Driver | provider protocol, auth, capabilities, payload transforms, streaming, native API settings | product harness behavior |
-| Serving Preset | local managed-engine/artifact settings | hosted provider behavior, portable agent behavior |
+| Typed owner fields | Opaque domain objects are permitted | Owner schema and adapter support |
+| Optional `common` | Required by schema and types | Compatibility before schema change |
+| `common.model`, `common.provider`, `common.behavior` | Unknown common fields are rejected | Independent-harness evidence and accepted version policy |
+| Top-level applicability or source metadata | Closed objects reject new fields | Accepted placement, or owner-scoped representation |
+| New selection tiers | Registry ranks artifact before model | Explicit host policy without reinterpreting existing registries |
+| Prompt null/disable | Existing `systemPrompt` requires a source | Owner-scoped semantics until portable acceptance |
+| YAML anchors | Parser rejects them | Expand repeated values |
 
-A driver answers: "Can the harness use this endpoint, and how?" An Agent Profile
-answers: "What behavior should the agent harness use with this resolved model?"
+The recommended initial route retains the v1 envelope and uses a typed,
+versioned owner section. It retains `common: {}` when no existing portable field
+applies. This recommendation does not approve a new owner contract. Portable
+promotion requires specification-maintainer agreement and independent consumers.
 
-### Model identity and model size classes
+Keep one authoritative location for each field. A transition must not read
+owner and common copies with hidden precedence. Migrate explicitly or report
+a conflict. Do not change resource, registry, package, or runtime protocol
+versions in this draft. A breaking change requires explicit acceptance,
+consumer migration rules, and old/new fixtures.
 
-Profile selection consumes a prepared identity object:
+### 2. Ownership and factual authority
 
-```ts
-type ModelSizeClass = "tiny" | "small" | "medium" | "large";
-
-type ResolvedModelIdentity = {
-  providerId: string;
-  providerModelId: string;
-  canonicalModelId: string | null;
-  canonicalModelFamilyId: string | null;
-  artifact: {
-    digest: string;
-  } | null;
-  modelSizeClass: ModelSizeClass | null;
-};
-```
-
-`artifact.digest` is an algorithm-prefixed content digest for an exact model
-artifact, for example `sha256:<hex>`. The artifact object is `null` when the
-resolver does not know an exact immutable artifact, including hosted API-only
-models. Runtime ecosystems such as Ollama and delivery modes such as hosted
-API are not artifact kinds.
-
-The requested model size classes use total parameter count:
-
-| Class | Total parameters |
+| Owner | Authority |
 | --- | --- |
-| `tiny` | `<= 1B` |
-| `small` | `> 1B` and `<= 20B` |
-| `medium` | `> 20B` and `<= 50B` |
-| `large` | `> 50B` |
+| Catalogue and capability registries | Identity, aliases, family, trusted size, limits, prices, availability, route capabilities |
+| Host selection and configuration | Model, provider, endpoint, account, runtime, task, binding policy, explicit overrides |
+| Profile | Scoped defaults, complete prompt sources, task settings, explicit requirements |
+| Provider/runtime adapter | Encoding, clamping, omission, errors, retry, streaming, replay, lifecycle |
+| Host authorization | Actual tools, permissions, approvals, workspace access, external effects |
+| Serving owner | Local deployment, engine flags, hardware, KV memory settings |
 
-This deliberately omits an `xsmall` class for phase-one simplicity. If later
-benchmarking shows that the `small` range is too broad, OpenClaw may split it
-into `small` and `xsmall` in a future schema version.
+A profile cannot select another model, endpoint, account, or runtime. Generic
+model/provider descriptors are optional information for other consumers.
+OpenClaw ignores descriptor copies as catalogue overrides. Missing price or
+family remains unknown. Changing transport cannot preserve stale route facts
+solely because the wire model name matches.
 
-For mixture-of-experts models, phase one classifies by total parameters.
-Future metadata may record active parameters, but active parameters must not
-quietly change this selection contract.
+Authentication selectors such as `provider/model@account` remain separate.
+Typed cache and service-tier preferences may become data. Their native headers,
+cache markers, encoding, and supported values remain adapter responsibilities.
+Server launch flags and KV memory tuning remain outside this proposal.
 
-The identity object stores the derived `modelSizeClass`, not the raw parameter
-count. Raw parameter metadata remains resolver input or diagnostics.
+### 3. Resource, pack, and materialization
 
-Size-derived fallback requires trusted structured metadata:
-
-1. A reviewed registry binding may provide verified artifact/model metadata.
-2. Ollama metadata may provide a declared parameter size through structured
-   `details.parameter_size` parsing.
-3. Explicitly configured structured metadata may be declared if it has a
-   validated owner and diagnostic provenance.
-4. Bare names such as `foo-7b-instruct` are diagnostic only and must not
-   select a compact profile.
-
-Generic OpenAI-compatible endpoints, including common vLLM and SGLang
-discovery paths, often expose only model ids. They report unknown model size
-unless a registry/artifact binding supplies the missing fact. Unknown model
-size uses `openclaw/base`.
-
-### Registry and manifest format
-
-Profiles and bindings live in a schema-validated registry. The in-process
-contract is a materialized registry:
-
-```ts
-type AgentProfileRegistry = {
-  schemaVersion: 1;
-  profiles: AgentProfile[];
-  bindings: AgentProfileBinding[];
-};
-
-type AgentProfile = {
-  schemaVersion: 1;
-  id: string;
-  extends?: string;
-  spec: AgentProfileSpec;
-};
-
-type AgentProfileSpec = {
-  common: AgentProfileCommon;
-  "openclaw.ai"?: OpenClawAgentProfileSpec;
-};
-
-type AgentProfileCommon = {
-  systemPrompt?: AgentProfileSystemPromptSource;
-  thinkingLevel?: AgentProfileThinkingLevel;
-};
-
-type AgentProfileThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh";
-
-type AgentProfileSystemPromptSource =
-  | {
-      text: string;
-    }
-  | {
-      file: {
-        path: string;
-      };
-    };
-
-type OpenClawAgentProfileSpec = {
-  toolProfile?: "lean";
-};
-
-type AgentProfileBinding = {
-  selector: {
-    providerId?: string;
-    canonicalModelId?: string;
-    canonicalModelFamilyId?: string;
-    artifactDigest?: string;
-    modelSizeClass?: ModelSizeClass;
-  };
-  profileId: string;
-};
-```
-
-The initial implementation may represent the built-in registry as
-JSON-compatible files or a typed source module validated against the same
-schema. The contract is declarative and JSON-compatible, similar in spirit to
-model manifests, but it is not a request-time config file.
-
-An Agent Profile pack is a directory with a required `profile.yaml` file. The
-folder is the boundary for any files the profile references:
-
-```text
-acme-1-30b/
-├── profile.yaml
-├── prompts/
-│   └── system.md
-└── README.md
-```
-
-The `profile.yaml` file contains one `AgentProfile` resource:
+Retain the resource envelope:
 
 ```yaml
 apiVersion: agentprofiles.io/v1
 kind: AgentProfile
 metadata:
   namespace: openclaw
-  name: acme-1-30b
+  name: base
 spec:
-  common:
-    systemPrompt:
-      file:
-        path: ./prompts/system.md
-    thinkingLevel: high
+  common: {}
   openclaw.ai:
-    toolProfile: lean
+    schemaVersion: 1
 ```
 
-When loading a pack, the registry accepts `kind: AgentProfile` and maps
-`apiVersion: agentprofiles.io/v1` to `schemaVersion: 1`. Join
-`metadata.namespace` and `metadata.name` with `/` to form the profile ID. Each component is one nonempty path
-segment. The example becomes `openclaw/acme-1-30b`. Preserve `spec` and, when present,
-the top-level `extends` field. Its value is a fully qualified profile ID from
-the same registry. Reject an unsupported kind or version, a missing namespace
-or name, or a duplicate ID before publishing the registry snapshot.
-
-In phase one, the built-in registry supplies the `bindings` array separately.
-Each binding names a materialized profile by its full `profileId`. Loading a
-pack alone adds no model, family, artifact or size binding.
-
-All behavior fields live under `spec`. The `common` section is the
-harness-agnostic part. Domain-named sections such as `openclaw.ai` are owned
-by the corresponding harness or project and can grow independently without
-changing the common schema.
-
-Referenced files must stay inside the profile folder. A path such as
-`./prompts/system.md` is valid; a path such as `../shared/system.md` is invalid.
-
-Profiles can still inherit from another profile by using `extends` in
-`profile.yaml`. Inheritance is resolved before runtime selection. The resolved
-output is one schema-validated profile with explicit provenance.
-
-The built-in registry loads and validates once during process startup. The
-process retains an immutable snapshot; an agent run receives a resolved
-behavior snapshot, not a mutable registry pointer. Invalid built-ins fail
-development or build validation rather than falling back at request time.
-
-Future installed packs may be hosted by ClawHub, a public artifact registry, a
-private enterprise registry, or an intranet mirror. They require explicit
-owner-controlled installation, schema validation, version/provenance
-attribution, whole-pack digest pinning or equivalent immutable identity, and
-restart or explicit reload. They must never be fetched during a model request.
-
-Profile inheritance is resolved before runtime selection. The registry rejects
-cycles, unknown parents, bindings that reference unknown profiles, ambiguous
-bindings, prompt paths that escape the profile folder, and invalid system
-prompt sources. Arrays and maps must use field-specific replacement/merge
-semantics; generic deep merge is not allowed.
-
-### Selection order
-
-Profile resolution is deterministic and chooses one profile:
-
-1. Explicit agent profile.
-2. Explicit global default profile.
-3. Exact artifact-digest binding.
-4. Exact canonical-model binding.
-5. Provider-scoped model-family binding.
-6. Trusted model-size-class binding.
-7. `openclaw/base`.
-
-```ts
-type AgentProfileSelectionSource =
-  | "agent-explicit"
-  | "defaults-explicit"
-  | "artifact"
-  | "model"
-  | "family"
-  | "model-size"
-  | "fallback";
-
-type ResolvedAgentProfile = {
-  profile: AgentProfile;
-  selectionSource: AgentProfileSelectionSource;
-  modelIdentity: ResolvedModelIdentity;
-};
-```
-
-An ambiguous match at the same precedence level is a registry error. Exact
-artifact binding always wins over model, family, and model size. Family
-bindings are provider scoped whenever native capabilities differ across routes.
-
-Agent Profile behavior remains subject to driver capabilities. A profile can
-request a portable thinking level, for example, but the driver remains
-authoritative on whether the selected model and route support it. Unsupported
-requested behavior uses a named, testable fallback and emits bounded
-diagnostics; it does not invent a provider payload.
-
-### Initial profiles
-
-Phase one deliberately keeps four model size classes and gives OpenClaw one
-base profile plus size-derived child profiles:
-
-| Profile | Parent | Binding intent | Purpose |
-| --- | --- | --- | --- |
-| `openclaw/base` | none | fallback; shared OpenClaw behavior | general harness baseline |
-| `openclaw/small` | `openclaw/base` | trusted Tiny/Small; legacy config | exact Lean migration |
-| `openclaw/medium` | `openclaw/base` | trusted Medium | stable medium-size layer |
-| `openclaw/large` | `openclaw/base` | trusted Large | stable large-size layer |
-| `openclaw/gpt-5` | `openclaw/base` | current GPT-5 family behavior | system prompt source |
-| `openclaw/claude` | `openclaw/base` | shared Claude behavior | base profile for Claude-family overrides |
-| `openclaw/claude-opus-4-7` | `openclaw/claude` | current exact Opus 4.7/4.8 behavior | preserves portable thinking default |
-
-The exact model aliases and family identities remain in canonical model/provider
-catalogs. Registry bindings refer to normalized identity; profiles are not a
-second model catalog.
-
-`openclaw/base` is behaviorally neutral:
-
-```json
-{
-  "schemaVersion": 1,
-  "id": "openclaw/base",
-  "spec": {
-    "common": {
-      "systemPrompt": {
-        "file": {
-          "path": "./prompts/system.md"
-        }
-      }
-    }
-  }
-}
-```
-
-`openclaw/small` is the exact migration target for
-`experimental.localModelLean: true`:
-
-```json
-{
-  "schemaVersion": 1,
-  "id": "openclaw/small",
-  "extends": "openclaw/base",
-  "spec": {
-    "common": {},
-    "openclaw.ai": {
-      "toolProfile": "lean"
-    }
-  }
-}
-```
-
-`openclaw/medium` and `openclaw/large` inherit `openclaw/base` in phase one.
-They create stable size layers for future benchmark-backed overrides without
-changing the fallback profile.
-
-The OpenClaw `lean` tool profile preserves today's behavior:
-
-- filter `browser`, `cron`, and `message` from normal model tool exposure;
-- preserve forced-direct `message` when the runtime requires it;
-- default Tool Search to enabled only when the current setting is undefined;
-- apply compact filtering both before and after Tool Search expansion.
-
-The broader deny list proposed in local-model Lean PR `#87617` is not a
-compatible migration. It may be a later explicitly selected and benchmarked
-profile, such as `openclaw/compact`, but must not alter `openclaw/small`.
-
-The routing mechanism explored in `#87587`, where named tools can remain
-direct, is useful as an implementation detail:
-
-```ts
-type OpenClawToolProfilePolicy = {
-  toolProfile?: "lean";
-  directToolIds: readonly string[];
-};
-```
-
-It does not change phase-one Lean semantics without an explicit product
-decision.
-
-The GPT-5 profile owns the stable system prompt source. Existing response-style
-configuration remains in its current owner:
-
-```json
-{
-  "schemaVersion": 1,
-  "id": "openclaw/gpt-5",
-  "extends": "openclaw/base",
-  "spec": {
-    "common": {
-      "systemPrompt": {
-        "file": {
-          "path": "./prompts/gpt-5.md"
-        }
-      }
-    }
-  }
-}
-```
-
-The Claude/Opus profiles migrate only existing thinking-default selection:
-
-```json
-{
-  "schemaVersion": 1,
-  "id": "openclaw/claude-opus-4-7",
-  "extends": "openclaw/claude",
-  "spec": {
-    "common": {
-      "thinkingLevel": "off"
-    }
-  }
-}
-```
-
-The profile selects a portable default; the driver continues to own allowed
-thinking levels, native parameter names, adaptive policy, and final request
-validation. Existing Claude 4.6 adaptive behavior remains driver-owned. There
-is no current Claude prompt overlay to migrate, and this RFC does not create
-one.
-
-### Agent Profile surface
-
-The phase-one Agent Profile surface is closed. `spec.common` contains the small
-set of behavior fields that may be useful across agent harnesses. Domain-named
-sections such as `spec.openclaw.ai` contain harness-specific fields owned by
-that project.
-
-```ts
-type AgentProfileSpec = {
-  common: AgentProfileCommon;
-  "openclaw.ai"?: OpenClawAgentProfileSpec;
-};
-
-type AgentProfileCommon = {
-  systemPrompt?: AgentProfileSystemPromptSource;
-  thinkingLevel?: AgentProfileThinkingLevel;
-};
-
-type AgentProfileThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh";
-
-type AgentProfileSystemPromptSource =
-  | {
-      text: string;
-    }
-  | {
-      file: {
-        path: string;
-      };
-    };
-
-type OpenClawAgentProfileSpec = {
-  toolProfile?: "lean";
-};
-```
-
-| Field | Section | Owner | Consumer | Phase-one meaning |
-| --- | --- | --- | --- | --- |
-| `systemPrompt` | `spec.common` | prompt composition | system-prompt builder | loads inline text or a profile-pack file |
-| `thinkingLevel` | `spec.common` | agent harness | current thinking-default callers | selects a portable default thinking level |
-| `toolProfile` | `spec.openclaw.ai` | OpenClaw agent harness | tool preparation and Tool Search | applies current Lean behavior |
-
-The schema must not add arbitrary user tool allow/deny lists, endpoint data,
-transport headers, provider request fragments, server launch arguments, cache
-controls, or generic `extra` maps.
-
-### System prompt composition
-
-Agent Profiles can choose the stable system prompt text for a model. The source
-is explicit: a profile may carry inline text, or it may point at a prompt file
-inside the same profile pack.
-
-```ts
-type AgentProfileSystemPromptSource =
-  | {
-      text: string;
-    }
-  | {
-      file: {
-        path: string;
-      };
-    };
-```
-
-The resolver enforces these rules:
-
-- exactly one source type is set;
-- `file.path` is relative to the `AgentProfile` resource file;
-- file paths cannot escape the profile pack root;
-- child profiles replace `systemPrompt` as a whole unless a later RFC defines
-  explicit merge behavior.
-
-Per-file digests are not part of phase one. A future package digest or signature
-can cover the complete profile pack, including referenced prompt files.
-
-OpenClaw's built-in profiles can keep prompt text in source-controlled prompt
-files. Installed profile packs can carry their own prompt files, but they are
-resolved and validated before runtime use. The runtime must not fetch or read a
-new prompt file during a model request.
-
-The implementation defines and tests one composition order:
-
-1. Prepare model identity, driver capabilities, and resolved profile.
-2. Resolve `spec.common.systemPrompt` to text, or use the built-in default when
-   it is omitted.
-3. Build the generic OpenClaw system prompt around that profile prompt text.
-4. Add core-owned dynamic channel, session, bootstrap, heartbeat, tool, and
-   runtime fragments.
-5. Add existing generic provider/plugin prompt contributions.
-6. Let the driver perform protocol-specific request shaping.
-
-The existing GPT-5 contribution in `src/plugins/provider-runtime.ts` is
-replaced by the GPT-5 profile's `systemPrompt` source before generic
-provider/plugin contributions. Snapshot tests must prove that existing
-`friendly`, `off`, and heartbeat behavior keep their effective prompt order and
-contents.
-
-Channels remain transport implementations. They render portable actions and
-enforce transport constraints; they do not choose an agent profile or own
-profile prompt text. Channel-specific dynamic instructions remain core-owned.
-
-Native Codex app-server `personality: "none"` behavior remains in the Codex
-driver. It is a protocol parameter used when OpenClaw owns instructions, not a
-portable profile personality mode.
-
-### Driver boundary
-
-Drivers publish prepared facts and enforce wire contracts. Representative
-capabilities:
-
-```ts
-type ModelDriverCapabilities = {
-  supportsToolUse: boolean;
-  supportedThinkingLevels: readonly (
-    | "off"
-    | "minimal"
-    | "low"
-    | "medium"
-    | "high"
-    | "xhigh"
-    | "adaptive"
-    | "max"
-  )[];
-  supportsPromptCaching: boolean;
-};
-```
-
-The implementation should extend existing capability contracts rather than
-create a competing registry. Drivers retain ownership of:
-
-- auth, endpoint setup, provider/model discovery, and aliases;
-- request/response/streaming protocol;
-- native thinking/reasoning parameter encoding;
-- OpenAI reasoning compatibility, verbosity, and strict-tool settings;
-- Anthropic native thinking, service tier, cache markers, beta headers, and
-  stream wrappers;
-- Codex app-server protocol fields;
-- request-level error behavior.
-
-Agent Profiles must not bypass those contracts.
-
-### Serving presets and KV cache
-
-Agent Profiles do not alter KV cache behavior for hosted or unmanaged providers.
-They contain no cache headers, TTLs, cache-control markers, provider payload
-fields, or engine flags.
-
-This protects the current hosted-provider boundary:
-
-- Anthropic prompt caching remains owned by existing Anthropic payload policy.
-- OpenAI payload compatibility remains owned by OpenAI runtime policy.
-- A third-party or self-hosted OpenAI-compatible endpoint receives no serving
-  or KV settings merely because a profile is selected.
-
-A later **Serving Preset** layer owns managed local performance:
-
-```ts
-type ServingPreset = {
-  schemaVersion: 1;
-  id: string;
-  servingRuntime: "vllm" | "sglang" | "llama-cpp" | "ollama";
-  servingRuntimeVersionRange: string;
-  artifactSelector: ArtifactSelector;
-  runtime: {
-    maxContextTokens?: number;
-    kvCacheDataType?: string;
-    maxGpuMemoryFraction?: number;
-  };
-};
-```
-
-A Serving Preset may apply only when all of the following are true:
-
-1. OpenClaw manages the local service.
-2. The engine and version are recognized.
-3. The model artifact digest is trusted.
-4. A compatible preset exists.
-5. The selected preset and reason are visible to the operator.
-
-Agent Profiles may eventually express a high-level context or serving intent,
-but they do not contain vLLM versions, GGUF filenames, engine flags, or KV cache
-settings. Do not add `driverBindings` or serving presets to the phase-one
-profile manifest.
-
-### User configuration
-
-Phase one adds one narrow selector at defaults and agent scope:
-
-```json
-{
-  "agents": {
-    "defaults": {
-      "agentProfileId": "auto"
-    },
-    "list": [
-      {
-        "id": "local-helper",
-        "agentProfileId": "openclaw/small"
-      }
-    ]
-  }
-}
-```
-
-`"auto"` is the default and invokes binding resolution. A registered profile id
-is an explicit operator choice. It is useful for a local model whose metadata
-is unknown but whose behavior has been evaluated.
-
-The final field names should match existing agent-default conventions. The
-surface remains one profile selector at defaults and agent scope.
-
-Validation rules:
-
-- `"auto"` and registered ids are accepted selectors.
-- Unknown profile ids fail validation.
-- Agent scope wins over defaults, which wins over registry binding.
-- Explicit selection still passes through driver capability gates.
-
-Runtime reads only canonical profile configuration. Doctor owns migration of
-legacy fields; steady-state runtime does not read both legacy and canonical
-shapes.
-
-### Migration and refactor plan
-
-`openclaw doctor --fix` is the sole migration owner:
-
-| Legacy input | Canonical output | Notes |
+The current portable schema accepts this envelope. The owner section is
+proposed, not evidence of current OpenClaw support. See the complete
+[review examples](0067/behavior-examples.md).
+
+A pack contains one `profile.yaml` and its referenced files. `base.yml` denotes
+the authored root data. Packaging emits that data as the root pack's
+`profile.yaml`, without maintaining a second copy.
+
+Materialization runs before requests:
+
+1. Parse one JSON-compatible YAML document and validate version, kind, and names.
+2. Derive ID as `metadata.namespace/metadata.name`, using the normative name grammar.
+3. Resolve optional `extends` as one fully qualified profile ID.
+4. Load ancestors and files against each declaring ancestor's pack root.
+5. Validate portable fields and preserve ordered raw owner sections.
+6. Let active owners validate and resolve their own fields.
+7. Publish an immutable snapshot after all required checks pass.
+
+Reject duplicate IDs, cycles, missing parents, invalid namespaces, unknown
+binding targets, and ambiguous bindings. A child cannot change the resource
+root of an inherited file source.
+
+Bindings are separate host-owned inputs. Installing a pack adds no automatic
+binding or priority. Installed content requires explicit installation and
+immutable package identity or equivalent content pinning. Attribution URLs
+are documentation, never request-time fetch instructions.
+
+### 4. Selection and applicability
+
+The host first selects provider, canonical and wire model, API, endpoint class,
+account/auth mode, runtime, and task. That context is read-only. Unknown facts
+remain unknown.
+
+Explicit agent selection wins over an explicit global default. `auto` invokes
+host bindings. Explicit selections still pass applicability and support checks.
+The expanded host contract uses these automatic tiers:
+
+| Tier | Category | Selectors |
 | --- | --- | --- |
-| default `experimental.localModelLean: true` | default `agentProfileId: "openclaw/small"` | preserves explicit Lean intent |
-| agent `experimental.localModelLean: true` | agent `agentProfileId: "openclaw/small"` | preserves stronger scope |
-| default `experimental.localModelLean: false` | explicit non-Lean default profile | preserve the opt-out even when a Tiny/Small size binding would select Lean |
-| agent `experimental.localModelLean: false` | explicit non-Lean agent profile | preserve the opt-out over a Lean default |
+| 1 | Exact model/route | Exact artifact or canonical model, constrained by required route facts |
+| 2 | Declared class | Provider-scoped canonical family or host-declared behavioral class |
+| 3 | Trusted size | Attributed structured total-parameter size class |
+| 4 | Baseline | Named host fallback |
 
-Use `openclaw/base` for a false value only when it preserves the other
-effective behavior at that scope. For example, defaults set to true and an
-agent set to false require `openclaw/small` at defaults and a non-Lean
-profile for that agent. If no single non-Lean profile preserves
-the applicable model-family settings across the configured models, Doctor
-must leave the configuration unchanged and report the conflicting scope and
-bindings. An absent legacy field needs no explicit opt-out.
+Artifact identity belongs to tier 1, without hidden precedence over an exact
+model match. Provider-scoped family belongs to tier 2. Multiple matching
+bindings in the winning tier are an error. Declaration order, specificity
+guesses, and profile-authored priority cannot resolve the conflict.
 
-Doctor must validate rewritten config, be idempotent, remove legacy fields
-after success, and report same-precedence conflicts rather than guessing.
+Existing public v1 registries retain artifact-before-model precedence. Their
+`schemaVersion: 1` must not acquire new meaning silently. The new host policy
+needs a separate identity. Migration reports every changed winner and requires
+acceptance before activation.
 
-The following current code moves to the profile system:
+Applicability constrains, but never ranks, a profile. Dimensions combine with
+AND. Alternatives within a dimension combine with OR. All ancestor constraints
+must also hold. Children cannot widen parent applicability. Missing required
+facts produce an unresolved applicability error, not a wildcard match.
 
-| Current surface | Current responsibility | Required result |
-| --- | --- | --- |
-| `src/agents/local-model-lean.ts` | boolean resolution and compact tool behavior | profile behavior implementation; delete boolean resolver |
-| `src/agents/agent-tools.ts` | normal-tool filtering | consume resolved OpenClaw `toolProfile` |
-| `src/agents/embedded-agent-runner/run/attempt.ts` | Tool Search default and pre/post-search filtering | consume resolved profile at both boundaries |
-| `src/agents/gpt5-prompt-overlay.ts` | GPT detection, personality precedence, contribution | consume the `gpt-5-v1` system prompt source while preserving current response-style configuration |
-| `src/plugins/provider-runtime.ts` | direct GPT helper call | resolve profile system prompt source before generic provider contribution |
-| `extensions/openai/prompt-overlay.ts` | GPT helper facade/re-export | remove after caller migration |
-| `extensions/codex/prompt-overlay.ts` | GPT helper facade/re-export | remove after caller migration |
-| `src/config/zod-schema.agent-defaults.ts` | GPT overlay config | canonical profile schema and doctor migration |
-| `src/agents/model-thinking-default.ts` | model-id thinking defaults | profile resolver plus capability gate |
-| `docs/concepts/experimental-features.md` | Lean documentation | Agent Profiles docs and migration guidance |
+Use exact IDs and literal prefixes, not arbitrary regex. For example, exact
+`gpt-6` plus prefixes `gpt-6-` and `gpt-6.` excludes `gpt-60`. Verify every new
+binding against its old predicate. Do not promote this example into a binding
+without that proof. Aliases normalize through existing catalogue rules.
+Do not strip dates, case, nested paths, or quantization tags speculatively.
 
-The following remain in their current owners:
+Retain total-parameter size classes: tiny at most 1 billion, small above 1
+through 20 billion, medium above 20 through 50 billion, large above 50 billion.
+Mixture-of-experts active parameters do not replace total parameters. Bare
+model names do not establish trusted size. Size metadata does not require an
+empty size profile or prove that Lean behavior is appropriate.
 
-| Current surface | Why it stays |
+### 5. One ancestry and explicit field origin
+
+Select one leaf, then materialize its root-to-child chain. Other matching
+profiles contribute nothing. Combining size and family behavior requires
+explicit ancestry.
+
+| Value | Rule |
 | --- | --- |
-| `src/plugins/provider-claude-thinking.ts` | driver-supported thinking levels/defaults |
-| `packages/llm-core/src/model-contracts/anthropic.ts` | canonical Anthropic identity and native support |
-| `extensions/anthropic/register.runtime.ts` | catalog, context, max token, and native maps |
-| `extensions/anthropic/stream-wrappers.ts` | provider stream/beta/service behavior |
-| `src/agents/anthropic-payload-policy.ts` | service tier, cache markers, boundary splitting |
-| `extensions/openai/thinking-policy.ts` | OpenAI protocol policy |
-| `src/agents/openai-reasoning-compat.ts` | OpenAI wire compatibility |
-| `src/agents/openai-text-verbosity.ts` | OpenAI parameter policy |
-| `src/agents/openai-strict-tool-setting.ts` | OpenAI tool wire policy |
-| Codex thread lifecycle/conversation binding personality calls | Codex native protocol behavior |
+| Missing field | Inherit value and origin |
+| Scalar or list | Replace, including valid false, zero, or empty list |
+| Known settings object | Merge only declared fields |
+| Prompt source | Replace the complete source |
+| Compaction strategy | Replace the complete strategy |
+| Changed task mode | Replace the complete task block |
+| Domain section | Core preserves ancestry, owner applies its declared rules |
 
-The implementation creates one pure resolver:
+An empty settings object supplies no fields. It is not deletion. Empty required
+unions are invalid. Owners validate final results. Related fields form atomic
+choices when partial inheritance would be invalid, such as audio encoding,
+sample rate, and channel count.
 
-```ts
-resolveAgentProfile({
-  identity,
-  agentConfig,
-  registry,
-  driverCapabilities,
-}): ResolvedAgentProfile
-```
+The proposed prompt contract uses explicit `null` to suppress an inherited
+optional contribution. Null is not a universal deletion operator. Required
+protocol instructions cannot be disabled. Other settings use an owner-defined
+`enabled` field or supported disabled mode. Invalid null values fail validation.
 
-It is resolved once with prepared model facts and carried through tool
-construction, run planning, prompt composition, thinking-default resolution,
-diagnostics, and future managed-service planning. Callers must not repeat
-provider/model discovery in each hot path.
+Track source profile, ancestor, pack identity, base origin, explicit config,
+runtime override, and adapter adjustment per field. Inheriting base data keeps
+`origin=base`. A leaf that writes the same value records authored origin instead.
+Report requested, effective, and native values separately. Explain selection
+and ancestry without injecting diagnostics into model-visible text. Default
+diagnostics omit prompt contents, credentials, and private paths.
 
-### Rollout
+### 6. Root defaults and host configuration
 
-#### Phase 1: OpenClaw-owned Agent Profile platform
+`openclaw/base` starts with verified embedded-chat defaults only. It does not
+invent universal voice, reasoning, or compaction defaults. Each additional task
+or runtime scope needs its own proof.
 
-Phase one covers the complete OpenClaw-owned implementation path. It establishes
-the local schema, resolver, built-in registry, migration path, and managed-local
-serving boundary before any ClawHub or community registry is trusted.
+The first candidate includes Code Mode and Tool Search. The research sequence
+is base Tool Search 8/20, model-specific compact fallback 5/10, then explicit user
+configuration. Preserve base origin so model fallback still applies. Passing
+base data as ordinary authored configuration would change that behavior.
 
-1. Accept this RFC.
-2. Open an implementation issue with owners across agent runtime, config/doctor,
-   OpenAI, Anthropic, Codex, and local serving.
-3. Freeze initial profile ids and model size boundaries.
-4. Confirm that `openclaw/small` is an exact Lean migration rather than an
-   opportunity to expand its tool deny list.
-5. Add identity/model size types, registry schema, built-in registry,
-   resolver, binding validation, and diagnostics.
-6. Add `openclaw/base`, `openclaw/small`, `openclaw/medium`, and
-   `openclaw/large`.
-7. Thread the resolved profile through run planning, tools, and prompt
-   composition.
-8. Move Lean logic and doctor-migrate legacy Lean config.
-9. Add `openclaw/gpt-5`, preserve current response-style config, and replace
-   direct prompt source resolution.
-10. Add `openclaw/claude` plus the exact Opus derived profile, move portable
-    thinking-default selection, and keep adaptive policy driver-owned.
-11. Add profile inspection and documentation.
-12. Remove retired runtime config reads and helper/re-export paths.
-13. Add reviewed artifact/family bindings only with canonical identity,
-    driver/engine conditions, benchmark evidence, rationale, and
-    removal/rollback criteria. Start with a small number of high-value
-    families. Do not bulk import model-card claims as operational policy.
-14. Add a separate Serving Preset resolver for OpenClaw-managed local services.
-    It validates engine/version/artifact compatibility, exposes applied
-    settings to the operator, and is where KV cache tuning may be added.
-15. Consider signed/reviewed installed profile packs only after built-ins have
-    proven stable. They remain startup or explicit-reload metadata, never
-    request-time remote configuration.
+| Existing configuration | Research behavior to refresh and preserve |
+| --- | --- |
+| Tool Search omitted | Enabled with applicable defaults |
+| Tool Search `{}` | Disabled |
+| Code Mode omitted | Auto |
+| Code Mode options without enablement | Can resolve disabled |
 
-Phase one is complete only when profiles exist, wiring is in use, current
-behavior is covered by tests, legacy config has a doctor migration, family
-bindings and Serving Presets have owner-reviewed evidence, and any installed
-pack mechanism has explicit provenance and reload semantics.
+These are host configuration semantics, distinct from an empty profile settings
+object. Ordinary profile defaults remain below explicit global/model/agent
+settings, followed by supported session/run/call overrides. Existing owners
+retain precedence among explicit scopes. Capabilities and hard limits still bind.
 
-#### Phase 2: ClawHub profile registry
+Load root data once per snapshot. Remove each fallback constant only when its
+owner migrates with parity proof. Keep safety and protocol constraints in code.
+Do not retain YAML defaults and hidden code defaults as competing authorities.
 
-Phase two turns the profile system into a ClawHub-backed distribution and
-discovery surface for open-weight models. This is the community and publisher
-registry layer proposed for moving beyond `localModelLean`; it must build on
-the phase-one schema, resolver, provenance, and safety boundaries rather than
-replacing them.
+### 7. Logical fields and task boundaries
 
-ClawHub should allow Hugging Face model publishers, artifact publishers, and
-community maintainers to submit agent profiles that target specific model
-families, revisions, artifacts, or quantized files. Hugging Face identity should
-be treated as a primary source for open-model ownership and artifact identity
-where possible, including exact `hf://` model URIs, revisions, file paths, and
-stable publisher identifiers. Profiles for the same model may be official,
-publisher-authored, OpenClaw-reviewed, or community-authored, but their
-provenance must be visible to operators.
+The target portable layout separates optional `common.model`,
+`common.provider`, and `common.behavior`. Portable promotion remains subject to
+section 1. The review examples carry proposed behavior inside `openclaw.ai` to
+demonstrate an unchanged envelope. They do not establish a second permanent home.
 
-The same artifact model should support enterprise and pre-release workflows.
-An organization should be able to host private profile packs in an enterprise
-registry or intranet mirror while it optimizes an unreleased model, then later
-promote the same profile chain, or a reviewed derivative, to a public ClawHub
-profile when the model is released.
+| Logical block | Profile behavior | Existing owner retains |
+| --- | --- | --- |
+| `behavior.chat` | Reasoning/generation defaults, tool presentation, prompt contributions, compaction preferences | Actual tools, protocol lowering, authorization, transcript/session lifecycle |
+| `behavior.decision` | Typed reasoning preference where supported | Input/question kinds, encoding, probability/score semantics, bounds, abstention, admission |
+| `behavior.synthesis` | Voice, delivery direction, speed, format | Native units, supported voices, text carrier, target conversion |
+| `behavior.transcription` | Batch/streaming, language, recognition hint, input audio, segmentation | Framing, endpointing meaning, interim/final events, stream lifecycle |
+| `behavior.realtime` | Conversation/delegation mode, voice, audio, turn detection | Tools versus delegation protocol, response creation, interruption, resumption |
 
-The ClawHub registry should support:
+Each task has a closed schema. A missing task block adds no task behavior.
+Changing tasks cannot import chat prompts, tools, sampling, or compaction.
+Questions, rubrics, consumer thresholds, and current task text remain caller inputs.
 
-- deterministic lookup by canonical model identity and exact artifact identity,
-  not fuzzy model names;
-- profile provenance, owner, version, review status, download/install counts,
-  benchmark evidence, and rollback metadata;
-- public, private, and intranet-hosted profile artifacts with immutable
-  versions or digests;
-- publisher and community submission flows with schema validation before a
-  profile can be installed;
-- benchmark-informed profile recommendations for high-value open-weight models;
-- AI-assisted profile generation only as a proposal step, with reviewed output
-  before distribution;
-- profile discovery from a ClawHub UI that can search Hugging Face models,
-  list available artifacts or quantizations, and show matching profiles;
-- explicit user installation, startup loading, and visible diagnostics in
-  OpenClaw.
+Each native responsibility uses one canonical namespace and versioned owner
+schema. The core does not type, default, or merge those fields. Active adapters
+validate their own sections. Unknown optional namespaces can remain opaque.
+A required unsupported owner or owner version produces an unsupported result.
+Do not add competing fields, generic payload bags, or arbitrary command flags.
 
-ClawHub profiles must not be fetched or evaluated during a model request. A
-downloaded profile pack still uses the phase-one installed-pack contract:
-schema validation, version/provenance attribution, restart or explicit reload,
-and driver capability gates. Remote content may provide a `systemPrompt` source,
-but it must not inject credentials, provider payload fragments, cache controls,
-server flags, or unreviewed code.
+### 8. Complete prompts and native carriers
 
-Phase two is complete only when ClawHub can publish, discover, install, verify,
-and inspect agent profiles for at least a small set of benchmarked open-weight
-families without weakening the built-in registry guarantees or hosted-provider
-boundaries.
+| Field | Meaning | Current internal contribution |
+| --- | --- | --- |
+| `instructions` | Complete static model/provider guidance | `stablePrefix` |
+| `sectionReplacements` | Complete replacement of each named section | `sectionOverrides` |
+| `runtimeInstructions` | Existing run/session-dependent guidance | `dynamicSuffix` |
 
-### Verification requirements
+Preserve text bytes, whitespace, order, section identity, cache placement, and
+matching predicates. GPT XML-like markers remain literal text inside one
+contribution. There is no XML merger or new component language.
 
-Registry and resolver:
+Friendly interaction style remains separate. Disabling it cannot remove stable
+GPT behavior, tool protocol, or native instructions. Static contributions use
+one inline text or bounded pack-local file source. Dynamic contributions retain
+their existing provider hooks. A runtime instruction override is valid only
+for an existing owner-supported slot. It cannot execute code, interpolate state,
+or remove unrelated protocol guidance.
 
-- reject duplicate ids, unknown parents, cycles, bindings that reference
-  unknown profiles, ambiguous bindings, and invalid system prompt sources;
-- load profile folders into stable registry snapshots;
-- reject missing `profile.yaml` files, prompt paths that escape the profile
-  folder, request-time remote fetches, and ambiguous inherited outputs;
-- table-test every model size boundary;
-- prove unknown/untrusted model size selects `openclaw/base`;
-- prove exact artifact beats model, family, and model size;
-- prove explicit agent/default selection precedence;
-- prove selection source and selector diagnostics are stable.
+Native instruction files, saved-thread instructions, start/resume, and per-turn
+overrides keep their current owners. Their carriers differ from embedded prompts.
+A uniform source representation does not imply identical native placement.
 
-Lean:
+### 9. Typed compaction
 
-- preserve exactly current `browser`, `cron`, and `message` filtering;
-- preserve forced-direct `message`;
-- preserve undefined-only Tool Search defaulting;
-- filter before and after Tool Search expansion;
-- prove migrated configuration matches current Lean fixtures.
+A strategy declares its mode, owner-supported trigger, optional instructions,
+and permitted options. Replace it as a unit. Do not inherit a trigger or prompt
+into a different strategy.
 
-GPT:
+Triggers distinguish `input-tokens` from `total-tokens`. Specify either a positive
+token count or a context fraction with `0 < fraction <= 1`. The adapter records
+the effective context budget, rounding, and native clamping. Exact formulas
+remain owner-defined and must match the old path.
 
-- preserve current prompt snapshots for `friendly`, `off`, and heartbeat cases;
-- preserve existing response-style configuration and contribution order before
-  generic provider contributions;
-- prove non-GPT profiles receive no GPT contribution.
+Automatic and manual paths declare instruction support separately. Unsupported
+required instructions produce a visible unsupported result. Omission preserves
+existing behavior. A profile cannot invent an instruction carrier for a remote
+service that does not accept one.
 
-Claude/Opus:
+| Path | Required distinction |
+| --- | --- |
+| Embedded chat | Context-engine owner, trigger, guards, fallback, resulting history |
+| Anthropic native | Input-token trigger and supported instruction carrier |
+| Native Codex remote | Total-token accounting and remote protocol |
+| Native Codex inline fallback | Separate local prompt and history behavior |
+| Native Claude and other runtimes | Actual supported controls, carriers, and lifecycle |
 
-- preserve exact current Opus 4.7/4.8 off defaults through its profile;
-- keep direct Anthropic Claude 4.6 adaptive behavior in its current driver
-  owner;
-- retain existing provider tests as the source of truth for payload behavior.
+Compact tool serialization is not compaction. Conflicting research defaults for
+compaction quality guards must be refreshed and preserved per active path.
+Corrections require a separate behavior change.
 
-Hosted provider regression:
+### 10. Preferences, requirements, and native outcomes
 
-- Anthropic cache-marker and service-tier request tests remain unchanged;
-- OpenAI reasoning/verbosity/strict-tool request tests remain unchanged;
-- unmanaged endpoints receive no Serving Preset or KV settings from profile
-  resolution.
+Ordinary fields remain defaults under existing explicit overrides. Requirements
+are must-haves checked against the selected route and runtime. They cannot grant
+a capability or select a new route.
 
-Diagnostics:
+An unsupported requirement stops before dispatch with the profile, field,
+required capability, and bounded selected-context explanation. It must not
+silently switch model, provider, account, endpoint, or runtime.
 
-- expose canonical model, model size/provenance, selected profile id,
-  selection source, matching selector, and driver capability fallback;
-- never expose prompt text, credentials, raw provider errors, or local paths.
+For ordinary defaults, preserve existing clamping, omission, errors, and fallback.
+Extraction does not introduce new rejection policy. Keep requested semantic,
+effective semantic, and native values distinct. Native policy can map requested
+`off` to enabled behavior, which must remain visible.
 
-The preferred operator surface is an existing model inspection namespace, for
-example:
+Route/auth predicates describe context without storing credentials. Both gateway and downstream support constrain gateway
+behavior. An OpenAI-compatible
+protocol label alone proves neither tool support nor context capacity.
+
+### 11. Loading bounds and lifecycle
+
+Validate built-ins at startup. Validate installed content at installation,
+restart, or explicit reload. Publish the new snapshot atomically only after
+validation. Failed reload retains the previous valid snapshot and reports the
+failure. Active requests retain their original immutable snapshot.
+
+Proposed limits are 256 KiB per resource, 1 MiB per prompt, 16 MiB per pack,
+128 referenced prompt files per pack, and 32 profiles per ancestry. These are
+review proposals requiring fixtures, not current product limits. Measure raw
+bytes before decoding. Hosts may impose stricter documented admission bounds.
+
+Resolve paths against the declaring pack root. Reject absolute paths, URI
+schemes, backslashes, NUL, `..` segments, symlink components, non-regular files,
+missing files, invalid UTF-8, duplicate keys, custom tags, aliases, and multiple
+documents. Verify containment against the opened resource so path replacement
+cannot bypass the boundary.
+
+Preserve line endings and Unicode after decoding. Preserve the YAML scalar's
+terminal newline semantics. Do not print arbitrary file contents on failure.
+Cache identity includes the immutable snapshot, ancestry, source bytes, and
+adapter contract. Reload affects the next eligible run/session under its owner.
+It does not rewrite saved native threads or mutate active runs.
+
+### 12. Migration and proof
+
+1. Accept normative decisions and compatibility policy.
+2. Land canonical schemas, conformance fixtures, and support documentation.
+3. Land a loader/resolver foundation with one narrowly proved real caller.
+4. Migrate the scoped root and each parent before dependent children.
+5. Migrate one profile ID per PR with source files, adapter handoff, and tests.
+6. Remove each displaced producer after parity and real-path proof.
+7. Publish accurate docs through the existing site route.
+
+Every extraction demonstrates:
 
 ```text
-openclaw models profile <provider/model>
+old producer -> authored data -> one resolved behavior -> existing adapter
+             -> equivalent output -> obsolete producer removed
 ```
 
-The final command name should follow current CLI ownership rather than adding a
-new top-level command.
+Freeze the actual implementation revision. Historical examples are not the
+current coverage denominator. Refresh static declarations, aliases, dynamic
+discovery, native menus, and all relevant task/route/auth branches.
+
+Each coverage row records provider, canonical/wire model, task, runtime, API,
+endpoint class, auth mode, capability variant, producer, profile, parent,
+adapter, and proof state. Missing access stays UNKNOWN. Enumerate meaningful
+branches, not a blind Cartesian product.
+
+Compare identical inputs across:
+
+- Catalogue facts, route, account availability, and explicit overrides.
+- Complete prompts, tool names/schemas/order, cache boundaries, repeated turns.
+- Native payloads, redacted headers, arguments, flags, and session frames.
+- Requested/effective/native values and field origin.
+- Compaction thresholds, manual paths, fallback, and resulting history.
+- Decision encoding, scoring, abstention, and question-level failures.
+- Audio formats, rates, voices, segmentation, interruption, target conversion.
+- Retry, cancellation, timeout, unavailability, teardown, and session reuse.
+
+Preserve existing tests unless objectively obsolete, with replacement proof.
+Test absent/empty/false/zero, mixed explicit scopes, and unsupported paths.
+Do not normalize changed prompts, routes, tools, thresholds, or errors away.
+
+Native implementers and reviewers must inspect the selected runtime source.
+Prepared arguments and static calculations are not executed runtime proof.
+Cover start/resume, saved instructions, native files, per-turn overrides,
+remote/inline compaction, cancellation, and events. Apply the same rule to
+native Claude and every other discovered runtime.
+
+Doctor owns legacy migration. Preserve Lean true and false at default and
+agent scope. Explicit false survives inherited true and automatic size bindings.
+Use a non-Lean profile only if other effective behavior also remains unchanged.
+Otherwise leave configuration unchanged and report the conflict. Validate
+idempotence. Steady-state runtime must not read competing legacy/canonical shapes.
+
+Decision adapters retain input kinds, probability semantics, bounds, abstention,
+and admission. Independent relevance scores must not become a distribution.
+Consumer rubrics and thresholds remain outside profiles. Audio adapters retain
+distinct synthesis, recognition, and conversation semantics and native units.
+Refresh the research conflict between exported OpenAI `alloy` and active
+`coral` defaults. Correct it separately if desired.
+
+Retained code needs a named protocol, validation, authority, or lifecycle role.
+Record production and test changes separately. Review and CI cover the final
+head. One profile's success does not qualify every route of its provider.
+
+### 13. Canonical specification, site, and completion
+
+Context-engine integration must preserve the host-produced snapshot boundary in
+[RFC 0008](https://github.com/openclaw/rfcs/blob/c7a41c67ebabab7c4b7079aee7c1c6ba4ec90692/rfcs/0008-context-engine-runtime-settings.md).
+Consumer-mutated data cannot change model selection or routing. This extraction
+does not depend on an unrelated context-engine or identity architecture rewrite.
+
+Keep normative schemas, fixtures, and reference contracts in the Agent Profiles
+repository. Generate consumer copies where necessary. Do not hand-maintain
+competing schemas in OpenClaw, examples, and the website.
+
+The site distinguishes proposed syntax, accepted syntax, parser support,
+adapter support, and live-qualified behavior. Preserve usable v1 documentation.
+Document migration and version rejection before showing changed syntax as stable.
+Build the exact publication head, review rendered examples, deploy through the
+existing route, and verify served content and representative schema URLs.
+Report source merge, deployment, and served revision separately. Website
+authority does not imply an npm release.
+
+Preserve original authorship. Historical Onur and Mitchell work supplies useful
+ideas without proving this expanded contract. Verify original PRs/commits and
+authors before public credit or supersession. Close distinct issues only with
+their own outcomes and concrete successor links.
+
+Completion requires accepted decisions, qualified schemas/examples, tested
+adapters, covered rows, removed obsolete producers, and verified documentation.
+Drafts, schema checks, static calculations, and live execution remain separate
+evidence levels.
 
 ## Rationale
 
-### Agent Profile versus Model Driver
+### Preserve one factual authority
 
-The terms answer different questions and should remain distinct. Calling the
-registry a driver would pull transport, auth, and engine assumptions into a
-portable harness behavior system. Calling a driver a profile would hide its
-protocol and payload responsibilities. The split makes ownership clear and
-prevents a local performance setting from reaching a public provider.
+A second catalogue would drift from discovery, account availability, and route
+support. Informational descriptors can help other consumers without gaining
+factual authority in OpenClaw. Facts and defaults therefore use different precedence.
 
-### Size-derived OpenClaw layers
+### Resolve one explicit ancestry
 
-The four requested model size classes are useful for reporting, bindings, and
-later benchmarking. An `xsmall` class is intentionally omitted for now to keep
-phase one simple; it can be added later if evidence shows the `small` range
-needs to be split.
+Implicit overlays make output depend on every matching rule and ordering.
+A selected leaf and explicit parents are easier to inspect and compare.
+Equal-tier errors expose conflicts instead of hiding arbitrary winners.
 
-OpenClaw ships one base profile and three size-derived child layers:
+### Keep adapters executable and tasks distinct
 
-- `openclaw/base` is the safe fallback for unknown or untrusted model size.
-- `openclaw/small` inherits `openclaw/base` and is the compatibility target for
-  existing explicit Lean users and trusted Tiny/Small models.
-- `openclaw/medium` inherits `openclaw/base` and starts without extra behavior
-  until benchmarks justify a medium-size override.
-- `openclaw/large` inherits `openclaw/base` and starts without extra behavior
-  until benchmarks justify a large-size override.
+Protocol lowering, replay, and lifecycle require algorithms and live state.
+Closed data fields can supply defaults without turning those algorithms into
+payload bags. Distinct task blocks prevent chat assumptions from leaking into
+decisions, recognition, and voice sessions.
 
-This avoids premature tuning policy while retaining stable profile ids for
-benchmark-backed size behavior later.
+### Prefer compatibility evidence over a version label
 
-### Explicit system prompt sources
+Opaque domains permit owner-specific work without rewriting the portable
+contract. Portable fields need independent consumers and agreed semantics.
+A v2 label alone resolves neither requirement.
 
-Prompt content is security- and cache-sensitive. The profile must name exactly
-where the prompt comes from: inline `text` or a `file.path` inside the profile
-pack. File paths are resolved during profile materialization, not during a model
-request.
+### Prove extraction before tuning
 
-### Separate Serving Presets
+Changing a default while relocating it makes regressions hard to attribute.
+Parity first provides a reliable baseline for separately reviewed improvements.
 
-KV cache dtype, context limits, and engine flags depend on serving engine,
-version, hardware, artifact format, and deployment ownership. They cannot be
-safely inferred from model size or profile id. Separating Serving Presets
-protects hosted providers and avoids embedding high-churn operational details
-into the portable profile registry.
+## Unresolved questions
 
-### Exact migration before tuning
+These decisions block their implementation, not preparation of this draft:
 
-The existing Lean boolean is already user-configured behavior. Reinterpreting
-it with a broader deny list would be a behavior change hidden inside a
-refactor. This RFC migrates it exactly, then makes stricter or family-specific
-profiles an explicit later product decision.
-
-### Static built-in registry first
-
-A startup-loaded built-in registry is small, deterministic, and easy to test.
-It establishes the schema and resolution contract before introducing the
-security, provenance, reload, and compatibility burden of an installed remote
-registry ecosystem.
-
-### Profile folders
-
-Agent Profiles should use a folder format like Agent Skills: one required
-`profile.yaml` file, plus any referenced files in the same folder. This keeps
-authoring simple and makes the trust boundary obvious.
-
-The runtime still consumes a fully resolved profile snapshot. Profile folders
-must not require executable code to resolve, request-time remote fetches, or
-provider payload fragments.
-
-The artifact model also fits enterprise distribution. A profile pack can be
-public on ClawHub, private in a provider's pre-release registry, or mirrored on
-an intranet. In all cases, OpenClaw resolves and validates the dependency chain
-before use, records the resolved profile ancestry, and applies driver
-capability gates after materialization.
-
-## Unresolved Questions
-
-1. Should the public config field be `agentProfileId` or `harnessProfileId`?
-   This RFC recommends `agentProfileId` publicly and `AgentProfile` in
-   implementation types.
-2. Should an explicit profile be selectable per run in phase one? The
-   recommendation is defaults and agent scope only until a concrete run-level
-   use case appears.
-3. Which existing CLI inspection command should display the resolved profile?
-4. Should Ollama parameter metadata be marked `declared` rather than
-   `verified` unless an artifact digest is registry-bound? This RFC recommends
-   `declared`, while still allowing size fallback with visible provenance.
-5. Should a future compact profile keep tools such as `exec` direct? This is a
-   benchmark/product decision and must not be folded into Lean migration.
-6. What signature and provenance contract is sufficient before installed
-   registry packs can carry prompt files and artifact bindings?
-7. Does future local size-based policy need hardware/memory facts? Those
-   belong to Serving Presets unless a concrete portable harness behavior needs
-   them.
+1. Accept the owner-section route, or explicitly approve a breaking portable
+   schema and migration policy. Confirm evidence for each new common field
+   and optional `common`.
+2. Identify the new host binding policy and approve migration from v1 precedence,
+   including equal-tier artifact/model conflicts.
+3. Approve owner namespaces, closed fields, required-owner declaration, and
+   null/disable rules. Examples do not establish vendor endorsement.
+4. Approve loader bounds and reload/session behavior with conformance fixtures.
+5. Refresh source examples against the implementation baseline and separate
+   source corrections from extraction.
+6. Complete the required maintainer discussion and acceptance. Then create the
+   implementation issue, set frontmatter to `accepted`, and merge through the
+   RFC lifecycle. Do not merge this document while it remains draft.
