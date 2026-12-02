@@ -66,47 +66,49 @@ separate, explicitly reviewed changes.
 
 ## Proposal
 
-### 1. Current contract and compatibility decision
+### 1. Version decision and current contract
+
+Version 2 is a new contract alongside unchanged v1. Keep the existing v1
+schemas, parser behavior, fixtures, documentation, and resource meaning intact.
+A v1 document never acquires v2 semantics implicitly.
 
 The normative owner is [agentprofiles/agentprofiles](https://github.com/agentprofiles/agentprofiles).
 The inspected baseline is
 [`7e60151883d145c55281c270a4465a84ab100cf4`](https://github.com/agentprofiles/agentprofiles/tree/7e60151883d145c55281c270a4465a84ab100cf4).
-Its package declares `0.1.0`. Its resource and registry schemas use v1.
-Package metadata alone does not prove an npm release or deployed site revision.
+Its package declares `0.1.0`. Resource API versions, registry schema versions,
+and npm package versions are distinct. Package metadata alone does not prove
+an npm release or deployed site revision.
 
-The reference library parses and validates resources and registries. It does
-not load packs, read prompt files, resolve inheritance, or select profiles at
-runtime. Those remain host responsibilities in the current specification.
+The current reference library parses and validates v1 resources and registries.
+It does not load packs, read prompt files, resolve inheritance, or select
+profiles at runtime. Do not describe those future capabilities as shipped.
 
-The current [specification](https://github.com/agentprofiles/agentprofiles/blob/7e60151883d145c55281c270a4465a84ab100cf4/docs/specification.md)
-requires `spec.common`. It permits only `systemPrompt` and `thinkingLevel`
-inside that object. Domain sections are opaque JSON objects. Their owners
-validate and resolve the contents. The core preserves ancestry without merging
-owner fields. The parser rejects YAML anchors and multiple documents.
+The current [v1 specification](https://github.com/agentprofiles/agentprofiles/blob/7e60151883d145c55281c270a4465a84ab100cf4/docs/specification.md)
+requires `spec.common` and permits only `systemPrompt` and `thinkingLevel`
+inside it. Version 2 introduces optional common descriptors, task behavior,
+applicability, and explicit requirements under its own schema. The v1 parser
+continues to reject v2 documents and unknown v1 common fields.
 
-The expanded logical contract below remains a proposal. The research draft's v2 label
-is not an accepted version or a published standard.
-
-| Change | Current v1 behavior | Required decision |
+| Contract | Version 1, unchanged | Version 2 |
 | --- | --- | --- |
-| Typed owner fields | Opaque domain objects are permitted | Owner schema and adapter support |
-| Optional `common` | Required by schema and types | Compatibility before schema change |
-| `common.model`, `common.provider`, `common.behavior` | Unknown common fields are rejected | Independent-harness evidence and accepted version policy |
-| Top-level applicability or source metadata | Closed objects reject new fields | Accepted placement, or owner-scoped representation |
-| New selection tiers | Registry ranks artifact before model | Explicit host policy without reinterpreting existing registries |
-| Prompt null/disable | Existing `systemPrompt` requires a source | Owner-scoped semantics until portable acceptance |
-| YAML anchors | Parser rejects them | Expand repeated values |
+| Resource | `agentprofiles.io/v1` | `agentprofiles.io/v2` |
+| Registry | `schemaVersion: 1` | `schemaVersion: 2` |
+| Common section | Required, two existing fields | Optional descriptors and task-specific behavior |
+| Selection | Artifact, model, family, size, fallback | Artifact, exact model/route, declared class/family, trusted size, baseline |
+| Prompt source | Existing `systemPrompt` semantics | Complete contribution slots and explicit optional suppression |
+| Owner sections | Opaque JSON objects | Opaque JSON objects with consumer-owned version contracts |
+| YAML | No anchors or multiple documents | Same restriction |
 
-The recommended initial route retains the v1 envelope and uses a typed,
-versioned owner section. It retains `common: {}` when no existing portable field
-applies. This recommendation does not approve a new owner contract. Portable
-promotion requires specification-maintainer agreement and independent consumers.
+Core types, schemas, and resolvers must not define consumer-specific fields.
+Each new common field needs portable semantics across independent harnesses.
+The same file cannot declare both v1 and v2 meanings. A migration produces a
+new explicit v2 resource and reports changed selection or behavior before use.
+Unsupported versions fail clearly instead of falling back to another schema.
 
-Keep one authoritative location for each field. A transition must not read
-owner and common copies with hidden precedence. Migrate explicitly or report
-a conflict. Do not change resource, registry, package, or runtime protocol
-versions in this draft. A breaking change requires explicit acceptance,
-consumer migration rules, and old/new fixtures.
+Keep one authoritative location for each behavior field. Portable behavior
+lives in common. OpenClaw tool execution and search controls stay in its owner
+section. Do not maintain duplicate common and owner copies with hidden precedence.
+This RFC authorizes no package release or runtime wire-protocol version change.
 
 ### 2. Ownership and factual authority
 
@@ -135,19 +137,18 @@ Server launch flags and KV memory tuning remain outside this proposal.
 Retain the resource envelope:
 
 ```yaml
-apiVersion: agentprofiles.io/v1
+apiVersion: agentprofiles.io/v2
 kind: AgentProfile
 metadata:
   namespace: openclaw
   name: base
 spec:
-  common: {}
   openclaw.ai:
     schemaVersion: 1
 ```
 
-The current portable schema accepts this envelope. The owner section is
-proposed, not evidence of current OpenClaw support. See the complete
+This is the v2 envelope. Both v2 and the owner contract require implementation
+and conformance proof. It is not loadable by the unchanged v1 parser. See the complete
 [review examples](0067/behavior-examples.md).
 
 A pack contains one `profile.yaml` and its referenced files. `base.yml` denotes
@@ -181,24 +182,25 @@ remain unknown.
 
 Explicit agent selection wins over an explicit global default. `auto` invokes
 host bindings. Explicit selections still pass applicability and support checks.
-The expanded host contract uses these automatic tiers:
+The v2 registry uses these automatic tiers:
 
 | Tier | Category | Selectors |
 | --- | --- | --- |
-| 1 | Exact model/route | Exact artifact or canonical model, constrained by required route facts |
-| 2 | Declared class | Provider-scoped canonical family or host-declared behavioral class |
-| 3 | Trusted size | Attributed structured total-parameter size class |
-| 4 | Baseline | Named host fallback |
+| 1 | Exact artifact | Exact immutable artifact identity with required route constraints |
+| 2 | Exact model/route | Exact canonical model with required route facts |
+| 3 | Declared class/family | Provider-scoped canonical family or host-declared behavioral class |
+| 4 | Trusted size | Attributed structured total-parameter size class |
+| 5 | Baseline | Named host fallback |
 
-Artifact identity belongs to tier 1, without hidden precedence over an exact
-model match. Provider-scoped family belongs to tier 2. Multiple matching
-bindings in the winning tier are an error. Declaration order, specificity
-guesses, and profile-authored priority cannot resolve the conflict.
+Artifact identity precedes exact model matching. Provider-scoped family and
+declared behavioral class share tier 3. Multiple matching bindings in the
+winning tier are an error. Declaration order, longest-prefix selection, other
+specificity guesses, and profile-authored priority cannot resolve the conflict.
 
-Existing public v1 registries retain artifact-before-model precedence. Their
-`schemaVersion: 1` must not acquire new meaning silently. The new host policy
-needs a separate identity. Migration reports every changed winner and requires
-acceptance before activation.
+Existing public v1 registries retain artifact-before-model precedence. The
+v2 registry identifies its contract with `schemaVersion: 2`. Migration must
+report any changed winner or new ambiguity before activation. A host
+chooses one registry version explicitly, without combining their bindings.
 
 Applicability constrains, but never ranks, a profile. Dimensions combine with
 AND. Alternatives within a dimension combine with OR. All ancestor constraints
@@ -206,9 +208,10 @@ must also hold. Children cannot widen parent applicability. Missing required
 facts produce an unresolved applicability error, not a wildcard match.
 
 Use exact IDs and literal prefixes, not arbitrary regex. For example, exact
-`gpt-6` plus prefixes `gpt-6-` and `gpt-6.` excludes `gpt-60`. Verify every new
-binding against its old predicate. Do not promote this example into a binding
-without that proof. Aliases normalize through existing catalogue rules.
+`gpt-5` plus prefixes `gpt-5-` and `gpt-5.` excludes `gpt-50`. The frozen
+implementation baseline has GPT-5-only prompt matching. The historical guide
+also discussed GPT-6, which must not expand the migration predicate. Verify
+every binding against the selected implementation revision. Aliases normalize through existing catalogue rules.
 Do not strip dates, case, nested paths, or quantization tags speculatively.
 
 Retain total-parameter size classes: tiny at most 1 billion, small above 1
@@ -279,10 +282,10 @@ Do not retain YAML defaults and hidden code defaults as competing authorities.
 
 ### 7. Logical fields and task boundaries
 
-The target portable layout separates optional `common.model`,
-`common.provider`, and `common.behavior`. Portable promotion remains subject to
-section 1. The review examples carry proposed behavior inside `openclaw.ai` to
-demonstrate an unchanged envelope. They do not establish a second permanent home.
+The v2 portable layout separates optional `common.model`, `common.provider`,
+and `common.behavior`. Common fields express shared semantics, not one
+consumer's options. The review examples use that layout. Code Mode execution
+settings and Tool Search remain in `openclaw.ai`.
 
 | Logical block | Profile behavior | Existing owner retains |
 | --- | --- | --- |
@@ -299,7 +302,14 @@ Questions, rubrics, consumer thresholds, and current task text remain caller inp
 Each native responsibility uses one canonical namespace and versioned owner
 schema. The core does not type, default, or merge those fields. Active adapters
 validate their own sections. Unknown optional namespaces can remain opaque.
-A required unsupported owner or owner version produces an unsupported result.
+A top-level `requiredOwners` array declares each required adapter as a
+`{namespace, schemaVersion}` pair. Entries must be unique and use a positive
+integer version. The host must register and validate that owner's section at
+the specified version before execution. Missing adapters, absent sections,
+unsupported versions, and invalid required sections produce unsupported results.
+An ignored optional namespace contributes neither settings nor capabilities.
+Only authoritative route/runtime capability data can satisfy a capability
+requirement. A profile or opaque section cannot assert its own support.
 Do not add competing fields, generic payload bags, or arbitrary command flags.
 
 ### 8. Complete prompts and native carriers
@@ -510,11 +520,12 @@ Closed data fields can supply defaults without turning those algorithms into
 payload bags. Distinct task blocks prevent chat assumptions from leaking into
 decisions, recognition, and voice sessions.
 
-### Prefer compatibility evidence over a version label
+### Add v2 without changing v1
 
 Opaque domains permit owner-specific work without rewriting the portable
 contract. Portable fields need independent consumers and agreed semantics.
-A v2 label alone resolves neither requirement.
+Version 2 makes changed semantics explicit. It does not eliminate the need
+for portable field meanings or independent consumer evidence.
 
 ### Prove extraction before tuning
 
@@ -525,11 +536,10 @@ Parity first provides a reliable baseline for separately reviewed improvements.
 
 These decisions block their implementation, not preparation of this draft:
 
-1. Accept the owner-section route, or explicitly approve a breaking portable
-   schema and migration policy. Confirm evidence for each new common field
-   and optional `common`.
-2. Identify the new host binding policy and approve migration from v1 precedence,
-   including equal-tier artifact/model conflicts.
+1. Review the v2 schemas and migration fixtures alongside unchanged v1.
+   Confirm the independent-harness meaning of each new common field.
+2. Review artifact-before-model precedence and equal-tier ambiguity fixtures.
+   Confirm that literal-prefix length never acts as another priority tier.
 3. Approve owner namespaces, closed fields, required-owner declaration, and
    null/disable rules. Examples do not establish vendor endorsement.
 4. Approve loader bounds and reload/session behavior with conformance fixtures.

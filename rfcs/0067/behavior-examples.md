@@ -1,53 +1,56 @@
-# RFC 0067: complete behavior examples for review
+# RFC 0067: complete v2 examples for review
 
-These documents demonstrate the RFC's proposed owner-section compatibility route.
-They retain the current `agentprofiles.io/v1` envelope and empty `spec.common`.
-Their owner fields are proposals, not implemented OpenClaw configuration.
-Passing the portable schema proves only the envelope and opaque section shape.
-It does not prove owner validation, resolution, runtime support, or deployment.
+Version 2 is a new contract alongside unchanged v1. These documents use the
+v2 resource envelope and proposed v2 common fields. The unchanged v1 parser
+must reject them. They do not prove implemented OpenClaw support or deployment.
+Owner sections remain opaque to the portable core. Their active consumers
+must validate the appropriate closed schema and supported owner version.
 
-The target common-field layout remains subject to the RFC's compatibility and
-independent-consumer decisions. The owner carrier is not a second permanent
-source. Do not publish either form as an accepted extension before review.
-Namespace names below identify proposed owners, not vendor endorsement.
-
-These examples adapt the 2 December research inputs. OpenClaw source links pin
-`bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9`. Native Codex links pin
+These worked examples adapt the 2 December research inputs. OpenClaw source
+links pin `bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9`. Native Codex links pin
 `414782450952a196bbb64b1605a458c2531c47b6`. They require refresh against the
-selected implementation revisions. The recorded preparation evidence was not
-re-executed for this RFC. No live model call is claimed.
+selected implementation revisions. Recorded preparation evidence was not
+re-executed for this RFC. These examples make no live model-call claim.
 
-Each YAML block is a separate pack's complete `profile.yaml`. Parent references
-identify another listed pack. Attribution links are prose because the current
-v1 metadata schema does not support `sources`. Repeated audio values are
-expanded because the current parser rejects YAML anchors.
+An example can reproduce an explicit caller preference without proving that
+preference is a current built-in default. Thinking levels owned by the model
+catalogue remain there. Extraction must not turn them into duplicate profile
+defaults. The current frozen OpenClaw prompt predicate is GPT-5-only. The
+historical guide's broader GPT-6 matching is not a production migration rule.
+
+Each YAML block is a separate complete `profile.yaml`. Parent references
+identify another listed pack. Metadata source links provide attribution, not
+request-time fetch instructions. Repeated audio values are expanded because
+both versions reject YAML anchors. Namespace names do not imply vendor endorsement.
 
 ## Scoped embedded root
 
-The authored `base.yml` would package as `profile.yaml`. These are the research
+The authored `base.yml` packages as `profile.yaml`. These are the research
 Code Mode and Tool Search defaults. No voice, reasoning, or compactor is added.
-Root origin must survive inheritance. Model fallback can still change Tool
-Search 8/20 to 5/10 before explicit user configuration wins.
-
-Sources: [Code Mode](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/code-mode-runtime.ts#L96),
-[Tool Search](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/tool-search-config.ts#L5).
+Base origin survives inheritance. Model fallback can still change Tool Search
+8/20 to 5/10 before explicit user configuration wins. Host execution and tool
+search options belong to `openclaw.ai`, not portable common settings.
 
 ```yaml
-apiVersion: "agentprofiles.io/v1"
+apiVersion: "agentprofiles.io/v2"
 kind: "AgentProfile"
 metadata:
   namespace: "openclaw"
   name: "base"
+  sources:
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/code-mode-runtime.ts#L96"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/tool-search-config.ts#L5"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+requiredOwners:
+  - namespace: "openclaw.ai"
+    schemaVersion: 1
 spec:
-  common: {}
   openclaw.ai:
     schemaVersion: 1
-    appliesTo:
-      runtimes:
-        - "embedded"
-      tasks:
-        - "chat"
-    behavior:
+    embedded:
       chat:
         defaults:
           tools:
@@ -67,48 +70,55 @@ spec:
               mode: "tools"
               searchDefaultLimit: 8
               maxSearchLimit: 20
+appliesTo:
+  runtimes:
+    - "embedded"
+  tasks:
+    - "chat"
 ```
 
 ## GPT-5.6 Sol · Responses
 
-The complete GPT guidance remains one source. The friendly section remains
-separate. Code Mode and Tool Search defaults inherit from the scoped root,
-with base origin, rather than becoming authored leaf values. The source case
-covers direct OpenAI. It does not establish equivalent defaults for every
-provider carrying a GPT model. Native compaction here is a research candidate,
-not a claim that all Responses routes support the same path.
+The complete GPT guidance remains one source. Friendly style remains a
+separate section. Code Mode and Tool Search inherit from the scoped root.
+The medium reasoning value is omitted here because the catalogue owns that
+baseline default. Other listed preferences are worked research choices and
+must be matched to their actual producers before migration. This case covers
+direct OpenAI, not every route carrying a GPT model. Native compaction requires
+route-specific support proof.
 
-Recorded evidence: Production preparation helpers executed. Full policy output and empty-input payload transformation fixture. No inference or Gateway run.
+Recorded research scope: Production preparation helpers executed. Full policy output and empty-input payload transformation fixture. No inference or Gateway run.
 
 ```yaml
-apiVersion: "agentprofiles.io/v1"
+apiVersion: "agentprofiles.io/v2"
 kind: "AgentProfile"
 metadata:
   namespace: "openclaw"
   name: "gpt-5-6-sol"
+  sources:
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/openclaw.plugin.json#L219"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/gpt5-prompt-overlay.ts#L20"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/embedded-agent-runner/extra-params.ts#L227"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/openai-responses-payload-policy.ts#L164"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/model-thinking-default-core.ts#L75"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+requiredOwners:
+  - namespace: "openai.com"
+    schemaVersion: 1
 spec:
-  common: {}
-  openai.com:
-    schemaVersion: 1
-    chat:
-      store: true
-  openclaw.ai:
-    schemaVersion: 1
-    appliesTo:
-      providers:
-        - "openai"
-      modelIds:
-        -
-          exact: "gpt-5.6-sol"
-      runtimes:
-        - "embedded"
-      tasks:
-        - "chat"
+  common:
     behavior:
       chat:
         defaults:
-          reasoning:
-            level: "medium"
           generation:
             verbosity: "low"
           tools:
@@ -169,27 +179,37 @@ spec:
           route:
             protocols:
               - "openai-responses"
+  openai.com:
+    schemaVersion: 1
+    chat:
+      store: true
+appliesTo:
+  providers:
+    - "openai"
+  modelIds:
+    -
+      exact: "gpt-5.6-sol"
+  runtimes:
+    - "embedded"
+  tasks:
+    - "chat"
 extends: "openclaw/base"
 ```
 
-Source contracts: [extensions/openai/openclaw.plugin.json](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/openclaw.plugin.json#L219), [src/agents/gpt5-prompt-overlay.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/gpt5-prompt-overlay.ts#L20), [src/agents/embedded-agent-runner/extra-params.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/embedded-agent-runner/extra-params.ts#L227), [packages/ai/src/transports/openai-responses-payload-policy.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/openai-responses-payload-policy.ts#L164), [src/agents/model-thinking-default-core.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/agents/model-thinking-default-core.ts#L75).
-
 ### Child that suppresses only friendly style
 
-The null replaces this optional section only. It does not remove the inherited
-GPT guidance or native protocol instructions. Parent applicability remains in force.
+Null replaces this optional section only. It preserves stable GPT guidance and
+native protocol instructions. Parent applicability remains in force.
 
 ```yaml
-apiVersion: "agentprofiles.io/v1"
+apiVersion: "agentprofiles.io/v2"
 kind: "AgentProfile"
 metadata:
   namespace: "openclaw"
   name: "gpt-5-6-sol-no-friendly"
 extends: "openclaw/gpt-5-6-sol"
 spec:
-  common: {}
-  openclaw.ai:
-    schemaVersion: 1
+  common:
     behavior:
       chat:
         prompt:
@@ -199,38 +219,41 @@ spec:
 
 ## Claude Opus 5.5 · API
 
-This records a high reasoning preference and native compaction with its full
-instruction text. Public API-key route requirements do not cover OAuth,
-gateways, or custom endpoints. The recorded helper used a 1,000,000-token
-context and produced a 700,000-token trigger. Eligibility, the 50,000-token
-minimum, native adaptation, and beta headers remain adapter code.
+The high reasoning value reproduces an explicit caller preference in the
+research fixture, not an automatic model default. The recorded helper used a
+1,000,000-token context and produced a 700,000-token compaction trigger.
+Eligibility, the 50,000-token minimum, adaptive mapping, and beta headers remain
+adapter code. Public API-key requirements do not cover OAuth or custom routes.
 
-Recorded evidence: Production preparation helpers executed. Full generated request and headers. No network request was sent.
+Recorded research scope: Production preparation helpers executed. Full generated request and headers. No network request was sent.
 
 ```yaml
-apiVersion: "agentprofiles.io/v1"
+apiVersion: "agentprofiles.io/v2"
 kind: "AgentProfile"
 metadata:
   namespace: "openclaw"
   name: "claude-opus-5-5"
+  sources:
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/anthropic/openclaw.plugin.json#L68"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/anthropic-payload-policy.ts#L55"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/anthropic-payload-policy.ts#L510"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/anthropic-transport-options.ts#L62"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/anthropic-messages.ts#L552"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+requiredOwners:
+  - namespace: "anthropic.com"
+    schemaVersion: 1
 spec:
-  common: {}
-  anthropic.com:
-    schemaVersion: 1
-    chat:
-      thinkingDisplay: "summarized"
-  openclaw.ai:
-    schemaVersion: 1
-    appliesTo:
-      providers:
-        - "anthropic"
-      modelIds:
-        -
-          exact: "claude-opus-5-5"
-      runtimes:
-        - "embedded"
-      tasks:
-        - "chat"
+  common:
     behavior:
       chat:
         defaults:
@@ -256,53 +279,63 @@ spec:
               - "anthropic-public"
             credentialKinds:
               - "api-key"
+  anthropic.com:
+    schemaVersion: 1
+    chat:
+      thinkingDisplay: "summarized"
+appliesTo:
+  providers:
+    - "anthropic"
+  modelIds:
+    -
+      exact: "claude-opus-5-5"
+  runtimes:
+    - "embedded"
+  tasks:
+    - "chat"
 extends: "openclaw/base"
 ```
 
-Source contracts: [extensions/anthropic/openclaw.plugin.json](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/anthropic/openclaw.plugin.json#L68), [packages/ai/src/transports/anthropic-payload-policy.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/anthropic-payload-policy.ts#L55), [packages/ai/src/transports/anthropic-payload-policy.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/anthropic-payload-policy.ts#L510), [packages/ai/src/transports/anthropic-transport-options.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/anthropic-transport-options.ts#L62), [packages/ai/src/transports/anthropic-messages.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/packages/ai/src/transports/anthropic-messages.ts#L552).
-
 ## GPT-5.4 · Codex native
 
-This is native Codex, so it does not inherit embedded root settings. The
-244,800 threshold is a historical total-token calculation, not input tokens.
-The remote compaction path does not use the local inline summary prompt.
-Start/resume, saved instructions, native files, per-turn overrides, and native
-compaction lifecycle still require source inspection and real-path proof.
+Native Codex does not inherit embedded root settings. Its catalogue-owned
+medium reasoning default is omitted from this profile. The 244,800 threshold
+is a historical total-token calculation, not input tokens. Remote compaction
+does not use the inline fallback prompt. Saved instructions, native files,
+start/resume, per-turn overrides, and real compaction require native proof.
 
-Recorded evidence: Static derivation from directly inspected native source. No Codex process or model ran. OpenClaw adapter details remain a separate mapping.
+Recorded research scope: Static derivation from directly inspected native source. No Codex process or model ran. OpenClaw adapter details remain a separate mapping.
 
 ```yaml
-apiVersion: "agentprofiles.io/v1"
+apiVersion: "agentprofiles.io/v2"
 kind: "AgentProfile"
 metadata:
   namespace: "openclaw"
   name: "gpt-5-4-codex"
+  sources:
+    -
+      uri: "https://github.com/openai/codex/blob/414782450952a196bbb64b1605a458c2531c47b6/codex-rs/models-manager/models.json#L1"
+      revision: "414782450952a196bbb64b1605a458c2531c47b6"
+    -
+      uri: "https://github.com/openai/codex/blob/414782450952a196bbb64b1605a458c2531c47b6/codex-rs/core/src/compact.rs#L66"
+      revision: "414782450952a196bbb64b1605a458c2531c47b6"
+    -
+      uri: "https://github.com/openai/codex/blob/414782450952a196bbb64b1605a458c2531c47b6/codex-rs/core/src/compact_remote_v2.rs#L229"
+      revision: "414782450952a196bbb64b1605a458c2531c47b6"
+    -
+      uri: "https://github.com/openai/codex/blob/414782450952a196bbb64b1605a458c2531c47b6/codex-rs/features/src/lib.rs#L1350"
+      revision: "414782450952a196bbb64b1605a458c2531c47b6"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/codex/src/app-server/compact-helpers.ts#L167"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+requiredOwners:
+  - namespace: "codex.openai.com"
+    schemaVersion: 1
 spec:
-  common: {}
-  openai.com:
-    schemaVersion: 1
-  codex.openai.com:
-    schemaVersion: 1
-    chat:
-      autoCompaction: true
-      remoteCompactionV2: true
-  openclaw.ai:
-    schemaVersion: 1
-    appliesTo:
-      providers:
-        - "openai"
-      modelIds:
-        -
-          exact: "gpt-5.4"
-      runtimes:
-        - "codex"
-      tasks:
-        - "chat"
+  common:
     behavior:
       chat:
         defaults:
-          reasoning:
-            level: "medium"
           generation:
             verbosity: "low"
         compaction:
@@ -316,107 +349,122 @@ spec:
           route:
             protocols:
               - "openai-responses"
+  openai.com:
+    schemaVersion: 1
+  codex.openai.com:
+    schemaVersion: 1
+    chat:
+      autoCompaction: true
+      remoteCompactionV2: true
+appliesTo:
+  providers:
+    - "openai"
+  modelIds:
+    -
+      exact: "gpt-5.4"
+  runtimes:
+    - "codex"
+  tasks:
+    - "chat"
 ```
-
-Source contracts: [codex-rs/models-manager/models.json](https://github.com/openai/codex/blob/414782450952a196bbb64b1605a458c2531c47b6/codex-rs/models-manager/models.json#L1), [codex-rs/core/src/compact.rs](https://github.com/openai/codex/blob/414782450952a196bbb64b1605a458c2531c47b6/codex-rs/core/src/compact.rs#L66), [codex-rs/core/src/compact_remote_v2.rs](https://github.com/openai/codex/blob/414782450952a196bbb64b1605a458c2531c47b6/codex-rs/core/src/compact_remote_v2.rs#L229), [codex-rs/features/src/lib.rs](https://github.com/openai/codex/blob/414782450952a196bbb64b1605a458c2531c47b6/codex-rs/features/src/lib.rs#L1350), [extensions/codex/src/app-server/compact-helpers.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/codex/src/app-server/compact-helpers.ts#L167).
 
 ## GPT-6 Luna · typed decisions
 
 The same model can support chat and decisions. This profile applies only to
 the decision task. Omitted or auto reasoning is the source contract for this
 case. It adds no chat prompts, sampling, tools, or compaction. Input kinds,
-question bounds, probability meaning, and caller rubrics stay with their owners.
+question bounds, probability meaning, and caller rubrics retain their owners.
 
-Recorded evidence: Existing preparation function executed without a network connection. The YAML remains a proposal.
+Recorded research scope: Existing preparation function executed without a network connection. The YAML remains a proposal.
 
 ```yaml
-apiVersion: "agentprofiles.io/v1"
+apiVersion: "agentprofiles.io/v2"
 kind: "AgentProfile"
 metadata:
   namespace: "openclaw"
   name: "openai-decision"
+  sources:
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/decisions/openai-codec.ts#L205"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/openclaw.plugin.json#L48"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
 spec:
-  common: {}
-  openclaw.ai:
-    schemaVersion: 1
-    appliesTo:
-      tasks:
-        - "decision"
-      providers:
-        - "openai"
-      modelIds:
-        -
-          exact: "gpt-6-luna"
+  common:
     behavior:
       decision:
         reasoning: "auto"
+appliesTo:
+  tasks:
+    - "decision"
+  providers:
+    - "openai"
+  modelIds:
+    -
+      exact: "gpt-6-luna"
 ```
-
-Source contracts: [src/decisions/openai-codec.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/decisions/openai-codec.ts#L205), [extensions/openai/openclaw.plugin.json](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/openclaw.plugin.json#L48).
 
 ## OpenAI · speech synthesis
 
 The source's active synthesis path uses coral. A separate exported default
-says alloy. This example preserves the active research path without resolving
-the conflict. MP3 describes this example's file output. Voice-note Opus and
-telephony PCM require their own target-qualified cases. Delivery direction
-must not become a persistent chat persona.
+says alloy. This example reproduces the active research path without resolving
+the conflict. MP3 describes this file-output example. Voice-note Opus and
+telephony PCM need separate target-qualified cases. Synthesis direction is
+distinct from a persistent chat persona.
 
-Recorded evidence: Existing preparation function executed without a network connection. The YAML remains a proposal.
+Recorded research scope: Existing preparation function executed without a network connection. The YAML remains a proposal.
 
 ```yaml
-apiVersion: "agentprofiles.io/v1"
+apiVersion: "agentprofiles.io/v2"
 kind: "AgentProfile"
 metadata:
   namespace: "openclaw"
   name: "openai-tts"
+  sources:
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/tts/openai-speech-payload.ts#L40"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/speech-provider.ts#L124"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
 spec:
-  common: {}
-  openclaw.ai:
-    schemaVersion: 1
-    appliesTo:
-      tasks:
-        - "speech-synthesis"
-      providers:
-        - "openai"
-      modelIds:
-        -
-          exact: "gpt-4o-mini-tts"
+  common:
     behavior:
       synthesis:
         voice: "coral"
         outputFormat: "mp3"
+appliesTo:
+  tasks:
+    - "speech-synthesis"
+  providers:
+    - "openai"
+  modelIds:
+    -
+      exact: "gpt-4o-mini-tts"
 ```
-
-Source contracts: [src/tts/openai-speech-payload.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/src/tts/openai-speech-payload.ts#L40), [extensions/openai/speech-provider.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/speech-provider.ts#L124).
 
 ## OpenAI · streaming transcription
 
 This streaming recognition example uses PCMU at 8 kHz with mono input.
 The VAD threshold, prefix padding, and silence interval retain their units.
-Language and recognition hints are distinct from conversation instructions.
-The current source fixes prefix padding while allowing other controls.
+Recognition hints are distinct from conversation instructions. The historical
+source fixes prefix padding while allowing other controls.
 
-Recorded evidence: Existing preparation function executed without a network connection. The YAML remains a proposal.
+Recorded research scope: Existing preparation function executed without a network connection. The YAML remains a proposal.
 
 ```yaml
-apiVersion: "agentprofiles.io/v1"
+apiVersion: "agentprofiles.io/v2"
 kind: "AgentProfile"
 metadata:
   namespace: "openclaw"
   name: "openai-stt"
+  sources:
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/realtime-transcription-provider-factory.ts#L105"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
 spec:
-  common: {}
-  openclaw.ai:
-    schemaVersion: 1
-    appliesTo:
-      tasks:
-        - "transcription"
-      providers:
-        - "openai"
-      modelIds:
-        -
-          exact: "gpt-4o-transcribe"
+  common:
     behavior:
       transcription:
         mode: "streaming"
@@ -429,37 +477,37 @@ spec:
           threshold: 0.5
           prefixPaddingMs: 300
           silenceDurationMs: 800
+appliesTo:
+  tasks:
+    - "transcription"
+  providers:
+    - "openai"
+  modelIds:
+    -
+      exact: "gpt-4o-transcribe"
 ```
-
-Source contracts: [extensions/openai/realtime-transcription-provider-factory.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/realtime-transcription-provider-factory.ts#L105).
 
 ## OpenAI · realtime conversation
 
 This direct conversational bridge uses PCMU at 8 kHz in both directions.
-The browser/Gateway PCM16 24 kHz route is different. Null noise reduction is
-an explicit native meaning here, not a generic inheritance deletion. Response
-creation and interruption retain their existing owner and lifecycle.
+The browser/Gateway PCM16 24 kHz route is different. Null noise reduction
+represents an explicit native value here, not generic inheritance deletion.
+Response creation and interruption retain their owner and lifecycle.
 
-Recorded evidence: Existing preparation function executed without a network connection. The YAML remains a proposal.
+Recorded research scope: Existing preparation function executed without a network connection. The YAML remains a proposal.
 
 ```yaml
-apiVersion: "agentprofiles.io/v1"
+apiVersion: "agentprofiles.io/v2"
 kind: "AgentProfile"
 metadata:
   namespace: "openclaw"
   name: "openai-realtime"
+  sources:
+    -
+      uri: "https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/realtime-voice-session-policy.ts#L384"
+      revision: "bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9"
 spec:
-  common: {}
-  openclaw.ai:
-    schemaVersion: 1
-    appliesTo:
-      tasks:
-        - "realtime"
-      providers:
-        - "openai"
-      modelIds:
-        -
-          exact: "gpt-realtime-2.1"
+  common:
     behavior:
       realtime:
         mode: "conversation"
@@ -481,24 +529,33 @@ spec:
           silenceDurationMs: 500
           createResponse: true
           interruptResponse: true
+appliesTo:
+  tasks:
+    - "realtime"
+  providers:
+    - "openai"
+  modelIds:
+    -
+      exact: "gpt-realtime-2.1"
 ```
-
-Source contracts: [extensions/openai/realtime-voice-session-policy.ts](https://github.com/openclaw/openclaw/blob/bd3d7a65e1c1c6c481ad8a5101aeb3bfdac52bc9/extensions/openai/realtime-voice-session-policy.ts#L384).
 
 ## Required conformance cases
 
-Before these owner contracts can ship, cover:
+Before the owner contracts ship, cover:
 
-- Unsupported owner/version or required capability, with no route substitution.
-- Missing, false, zero, empty object, empty list, and supported task-specific null.
-- Base-origin 8/20, model fallback 5/10, then explicit user values.
-- Exact-tier artifact/model ambiguity and unknown class/size metadata.
-- One-parent inheritance, constraints from all ancestors, and mode replacement.
-- Full prompt bytes and friendly suppression without deleting stable guidance.
-- Parent-local file roots, invalid UTF-8, path escape, symlinks, size limits, cycles.
-- Native input-token versus total-token triggers, automatic/manual support.
-- Decision and audio tasks without inherited chat behavior.
-- Route-qualified formats, auth branches, cancellation, resumption, and teardown.
+- Unsupported version, required owner, or capability with no route substitution.
+- Ignored optional namespaces that cannot satisfy required capabilities.
+- Missing, false, zero, empty object, empty list, and task-specific null.
+- Base-origin 8/20, model fallback 5/10, and explicit user values.
+- Catalogue-owned thinking defaults without duplicate profile producers.
+- Artifact-before-model precedence, equal-tier ambiguity, and unknown metadata.
+- One parent, inherited applicability, and complete mode replacement.
+- Full prompt bytes, GPT-5-only matching, and friendly suppression.
+- File roots, invalid UTF-8, escape, symlinks, limits, and cycles.
+- Native input-token versus total-token triggers and manual/automatic support.
+- Decisions and audio without inherited chat behavior.
+- Route-qualified formats, auth, cancellation, resumption, and teardown.
 
-The portable v1 schema intentionally does not validate these owner semantics.
-The owning adapter needs a closed schema and production-path parity tests.
+Portable schemas validate common fields, not owner internals. Each owning
+adapter needs its own schema and production-path parity proof. These examples
+are review inputs, not a declaration that the historical outputs remain current.
